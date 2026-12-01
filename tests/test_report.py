@@ -90,6 +90,7 @@ def test_consolidated_report_generation():
     pdf_bytes = generate_consolidated_pdf(bundle)
     assert len(pdf_bytes) > 2000
     assert pdf_bytes.startswith(b"%PDF")
+    assert b"DejaVuSans" in pdf_bytes or b"Helvetica" in pdf_bytes
 
 
 def test_all_sample_projects_pdf_and_csv_generation():

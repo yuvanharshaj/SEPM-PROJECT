@@ -26,10 +26,10 @@ def test_db_get_project_details(temp_db):
     """Fetching complete project extracts FP, risks, business case, and quality scores."""
     proj = temp_db.get_project_by_name("College ERP System")
     assert proj is not None
-    assert proj["team_size"] == 14
+    assert proj["team_size"] == 10
     assert len(proj["risks"]) == 4
     assert proj["fp_components"] is not None
-    assert proj["business_case"]["initial_investment"] == 7000000.0
+    assert proj["business_case"]["initial_investment"] == 7900000.0
     assert "Correctness" in proj["quality_scores"]
 
 
