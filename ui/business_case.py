@@ -10,10 +10,9 @@ from core.business_case import (
     evaluate_scenario_risk,
     evaluate_radr,
 )
-from ui.components import render_page_header, render_metric_card
+from ui.components import render_page_header, render_metric_card, save_active_project
 from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
 from ui.format import format_currency, get_currency_symbol
-from db.database import DatabaseManager
 
 
 def render_business_case_page():
@@ -27,7 +26,6 @@ def render_business_case_page():
         st.info("No active project loaded. Configure a project in Setup.")
         return
 
-    db: DatabaseManager = st.session_state.db
     pid = active.get("id", "default")
     sym = get_currency_symbol()
     is_dark = get_theme_mode() == "dark"
@@ -169,8 +167,8 @@ def render_business_case_page():
                 "annual_costs": [float(c) for c in user_costs],
                 "discount_rate_pct": float(discount_rate),
             }
-            db.save_complete_project(active)
-            st.success("Financial parameters saved.")
+            if save_active_project(active):
+                st.success("Financial parameters saved.")
 
     # -------------------------------------------------------------
     # TAB 2: SCENARIOS (EXPECTED NPV / EMV)

@@ -33,6 +33,7 @@ from reportlab.platypus import (
     TableStyle,
     HRFlowable,
 )
+from security.validation import sanitize_csv_cell
 
 # Register Unicode TrueType fonts (DejaVu Sans) from Matplotlib if available
 FONT_NAME = "Helvetica"
@@ -127,101 +128,114 @@ def _format_pdf_currency(val: float, currency: str = "INR", precision: int = 0) 
 
 
 def _clean_markup(text: Any) -> str:
-    """Escape XML entities and translate Markdown bold spans into ReportLab <b> tags cleanly."""
+    """Escape XML entities and translate system Markdown bold spans into ReportLab <b> tags cleanly."""
     raw = str(text if text is not None else "")
     escaped = html.escape(raw, quote=False)
     converted = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
     return converted.replace("**", "")
 
 
-def _p(text: Any, style: ParagraphStyle) -> Paragraph:
-    return Paragraph(_clean_markup(text), style)
+def _escape_user_text(text: Any) -> str:
+    """Strictly escape user-controlled text for ReportLab without any markup interpretation."""
+    return html.escape(str(text if text is not None else ""), quote=False)
+
+
+def _p(text: Any, style: ParagraphStyle, user_input: bool = False) -> Paragraph:
+    payload = _escape_user_text(text) if user_input else _clean_markup(text)
+    return Paragraph(payload, style)
+
+
+def _safe_csv_row(row: List[Any]) -> List[Any]:
+    return [sanitize_csv_cell(cell) for cell in row]
 
 
 def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR") -> str:
-    """Generate a clean consolidated CSV representation of the project analysis."""
+    """Generate a clean consolidated CSV representation with formula-injection neutralization."""
     output = io.StringIO()
     writer = csv.writer(output)
+
+    def write_row(r: List[Any]) -> None:
+        writer.writerow(_safe_csv_row(r))
 
     sym = "₹" if currency == "INR" else ("€" if currency == "EUR" else "$")
 
     # 1. Project Overview
     proj = report_data.get("project", {})
-    writer.writerow(["# ProcessCompass Project Evaluation Summary"])
-    writer.writerow(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
-    writer.writerow(["Syllabus Mapping", "VTU 24CS51 Software Engineering & Project Management"])
-    writer.writerow(["Currency", f"{currency} ({sym})"])
-    writer.writerow([])
-    writer.writerow(["--- 1. PROJECT SETUP & CONSTRAINTS (VTU MODULE 3) ---"])
-    writer.writerow(["Project Name", proj.get("name", "N/A")])
-    writer.writerow(["Description", proj.get("description", "N/A")])
-    writer.writerow(["Team Size (Persons)", proj.get("team_size", 0)])
-    writer.writerow(["Duration (Months)", proj.get("duration", 0)])
-    writer.writerow([f"Budget ({currency})", _format_pdf_currency(proj.get("budget", 0), currency=currency)])
-    writer.writerow(["Requirement Stability", proj.get("req_stability", "Medium")])
-    writer.writerow(["Customer Involvement", proj.get("customer_involvement", "Medium")])
-    writer.writerow(["Risk Level", proj.get("risk_level", "Medium")])
-    writer.writerow(["Need for Early Delivery", proj.get("early_delivery", "Medium")])
-    writer.writerow(["Team Experience", proj.get("team_experience", "Medium")])
-    writer.writerow([])
+    write_row(["# ProcessCompass Project Evaluation Summary"])
+    write_row(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+    write_row(["Syllabus Mapping", "VTU 24CS51 Software Engineering & Project Management"])
+    write_row(["Currency", f"{currency} ({sym})"])
+    write_row([])
+    write_row(["[1. PROJECT SETUP & CONSTRAINTS (VTU MODULE 3)]"])
+    write_row(["Project Name", proj.get("name", "N/A")])
+    write_row(["Description", proj.get("description", "N/A")])
+    write_row(["Team Size (Persons)", proj.get("team_size", 0)])
+    write_row(["Duration (Months)", proj.get("duration", 0)])
+    write_row([f"Budget ({currency})", _format_pdf_currency(proj.get("budget", 0), currency=currency)])
+    write_row(["Requirement Stability", proj.get("req_stability", "Medium")])
+    write_row(["Customer Involvement", proj.get("customer_involvement", "Medium")])
+    write_row(["Risk Level", proj.get("risk_level", "Medium")])
+    write_row(["Need for Early Delivery", proj.get("early_delivery", "Medium")])
+    write_row(["Team Experience", proj.get("team_experience", "Medium")])
+    write_row([])
 
     # 2. Process Model Advisor
     advisor = report_data.get("advisor", {})
-    writer.writerow(["--- 2. PROCESS MODEL ADVISOR (VTU MODULE 1) ---"])
-    writer.writerow(["Rank", "Model Name", "Score", "Percentage (%)", "Suitability"])
+    write_row(["[2. PROCESS MODEL ADVISOR (VTU MODULE 1)]"])
+    write_row(["Rank", "Model Name", "Score", "Percentage (%)", "Suitability"])
     for m in advisor.get("ranked_models", []):
-        writer.writerow([
+        write_row([
             m.get("rank"),
             m.get("model_name"),
             m.get("score"),
             f"{m.get('percentage')}%",
             "Top Recommendation" if m.get("rank") == 1 else "Alternative",
         ])
-    writer.writerow([])
+    write_row([])
 
     # 3. Agile Lab
     agile = report_data.get("agile", {})
-    writer.writerow(["--- 3. AGILE LAB & SPRINT RELEASE PLAN (VTU MODULE 2) ---"])
-    writer.writerow(["Backlog Story Points", agile.get("total_story_points", "N/A")])
-    writer.writerow(["Team Velocity (Points/Sprint)", agile.get("team_velocity", "N/A")])
-    writer.writerow(["Sprint Length (Weeks)", agile.get("sprint_length_weeks", "N/A")])
-    writer.writerow(["Sprints Needed", agile.get("sprints_needed", "N/A")])
-    writer.writerow(["Total Calendar Days", agile.get("total_calendar_days", "N/A")])
-    writer.writerow(["Projected Release Date", agile.get("finish_date", "N/A")])
-    writer.writerow([])
+    write_row(["[3. AGILE LAB & SPRINT RELEASE PLAN (VTU MODULE 2)]"])
+    write_row(["Backlog Story Points", agile.get("total_story_points", "N/A")])
+    write_row(["Team Velocity (Points/Sprint)", agile.get("team_velocity", "N/A")])
+    write_row(["Sprint Length (Weeks)", agile.get("sprint_length_weeks", "N/A")])
+    write_row(["Sprints Needed", agile.get("sprints_needed", "N/A")])
+    write_row(["Total Calendar Days", agile.get("total_calendar_days", "N/A")])
+    write_row(["Projected Release Date", agile.get("finish_date", "N/A")])
+    write_row([])
 
     # 4. Effort Estimation
     cocomo = report_data.get("cocomo", {})
     fp = report_data.get("fp", {})
     cosmic = report_data.get("cosmic", {})
     pert = report_data.get("pert", {})
-    writer.writerow(["--- 4. EFFORT ESTIMATION & SIZING (VTU MODULE 4 & 5) ---"])
-    writer.writerow(["Metric", "Value"])
-    writer.writerow(["COCOMO Mode", cocomo.get("mode", "N/A")])
-    writer.writerow(["Estimated KLOC", cocomo.get("kloc", "N/A")])
-    writer.writerow(["COCOMO Effort (Person-Months)", cocomo.get("effort_pm", "N/A")])
-    writer.writerow(["Nominal Duration (Months)", cocomo.get("duration_months", "N/A")])
-    writer.writerow(["Average Staffing (Persons)", cocomo.get("avg_staff", "N/A")])
-    writer.writerow(["Unadjusted Function Points (UFP)", fp.get("ufp", "N/A")])
-    writer.writerow(["Adjusted Function Points (AFP)", fp.get("afp", "N/A")])
+    write_row(["[4. EFFORT ESTIMATION & SIZING (VTU MODULE 4 & 5)]"])
+    write_row(["Metric", "Value"])
+    write_row(["COCOMO Mode", cocomo.get("mode", "N/A")])
+    write_row(["Estimated KLOC", cocomo.get("kloc", "N/A")])
+    write_row(["COCOMO Effort (Person-Months)", cocomo.get("effort_pm", "N/A")])
+    write_row(["Nominal Duration (Months)", cocomo.get("duration_months", "N/A")])
+    write_row(["Average Staffing (Persons)", cocomo.get("avg_staff", "N/A")])
+    write_row(["Unadjusted Function Points (UFP)", fp.get("ufp", "N/A")])
+    write_row(["Adjusted Function Points (AFP)", fp.get("afp", "N/A")])
     if cosmic:
-        writer.writerow(["COSMIC Function Points (CFP)", cosmic.get("total_cfp", "N/A")])
-        writer.writerow(["COSMIC Effort (Hours)", cosmic.get("total_effort_hours", "N/A")])
-        writer.writerow(["COSMIC Effort (Person-Months)", cosmic.get("total_effort_pm", "N/A")])
+        write_row(["COSMIC Function Points (CFP)", cosmic.get("total_cfp", "N/A")])
+        write_row(["COSMIC Effort (Hours)", cosmic.get("total_effort_hours", "N/A")])
+        write_row(["COSMIC Effort (Person-Months)", cosmic.get("total_effort_pm", "N/A")])
     if pert:
-        writer.writerow(["PERT Expected Effort (Hours)", pert.get("total_expected", "N/A")])
-        writer.writerow(["PERT Combined Std Dev (Hours)", pert.get("combined_sd", "N/A")])
-        writer.writerow(["PERT 90% Range (Hours)", f"{pert.get('confidence_90_range', ('N/A', 'N/A'))}"])
-    writer.writerow([])
+        write_row(["PERT Expected Effort (Hours)", pert.get("total_expected", "N/A")])
+        write_row(["PERT Combined Std Dev (Hours)", pert.get("combined_sd", "N/A")])
+        write_row(["PERT 90% Range (Hours)", f"{pert.get('confidence_90_range', ('N/A', 'N/A'))}"])
+    write_row([])
 
     # 5. Risk Register
     risks = report_data.get("risks", {})
-    writer.writerow(["--- 5. RISK REGISTER & RMMM PLAN (VTU MODULE 4) ---"])
-    writer.writerow(["Total Risks", risks.get("total_risks", 0)])
-    writer.writerow([f"Total Risk Exposure ({sym})", _format_pdf_currency(risks.get("total_exposure", 0.0), currency=currency)])
-    writer.writerow(["Risk ID", "Category", "Description", "Probability", f"Impact Cost ({sym})", f"Exposure ({sym})", "Severity", "Mitigation"])
+    write_row(["[5. RISK REGISTER & RMMM PLAN (VTU MODULE 4)]"])
+    write_row(["Total Risks", risks.get("total_risks", 0)])
+    write_row([f"Total Risk Exposure ({sym})", _format_pdf_currency(risks.get("total_exposure", 0.0), currency=currency)])
+    write_row(["Risk ID", "Category", "Description", "Probability", f"Impact Cost ({sym})", f"Exposure ({sym})", "Severity", "Mitigation"])
     for r in risks.get("ranked_risks", []):
-        writer.writerow([
+        write_row([
             r.get("id"),
             r.get("category"),
             r.get("description"),
@@ -231,39 +245,39 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
             r.get("severity_level"),
             r.get("mitigation"),
         ])
-    writer.writerow([])
+    write_row([])
 
     # 6. Business Case
     biz = report_data.get("business_case", {})
     scenario = report_data.get("scenario", {})
     radr = report_data.get("radr", {})
-    writer.writerow(["--- 6. BUSINESS CASE & ECONOMIC FEASIBILITY (VTU MODULE 3) ---"])
-    writer.writerow(["Metric", "Value"])
-    writer.writerow([f"Initial Investment ({sym})", _format_pdf_currency(biz.get("initial_investment", 0), currency=currency)])
-    writer.writerow(["Discount Rate (%)", biz.get("discount_rate_pct", 0)])
-    writer.writerow([f"Net Present Value (NPV) ({sym})", _format_pdf_currency(biz.get("npv", 0), currency=currency)])
-    writer.writerow(["Simple ROI (%)", biz.get("roi_pct", 0)])
-    writer.writerow(["Payback Period (Years)", biz.get("payback_period_years", "N/A")])
-    writer.writerow(["Financial Viability", "VIABLE" if biz.get("is_financially_viable") else "UNVIABLE"])
+    write_row(["[6. BUSINESS CASE & ECONOMIC FEASIBILITY (VTU MODULE 3)]"])
+    write_row(["Metric", "Value"])
+    write_row([f"Initial Investment ({sym})", _format_pdf_currency(biz.get("initial_investment", 0), currency=currency)])
+    write_row(["Discount Rate (%)", biz.get("discount_rate_pct", 0)])
+    write_row([f"Net Present Value (NPV) ({sym})", _format_pdf_currency(biz.get("npv", 0), currency=currency)])
+    write_row(["Simple ROI (%)", biz.get("roi_pct", 0)])
+    write_row(["Payback Period (Years)", biz.get("payback_period_years", "N/A")])
+    write_row(["Financial Viability", "VIABLE" if biz.get("is_financially_viable") else "UNVIABLE"])
     if scenario:
-        writer.writerow([f"Expected NPV (EMV) ({sym})", _format_pdf_currency(scenario.get("expected_npv", 0), currency=currency)])
-        writer.writerow(["Expected ROI (%)", scenario.get("expected_roi_pct", "N/A")])
-        writer.writerow([f"NPV Standard Deviation ({sym})", _format_pdf_currency(scenario.get("npv_standard_deviation", 0), currency=currency)])
+        write_row([f"Expected NPV (EMV) ({sym})", _format_pdf_currency(scenario.get("expected_npv", 0), currency=currency)])
+        write_row(["Expected ROI (%)", scenario.get("expected_roi_pct", "N/A")])
+        write_row([f"NPV Standard Deviation ({sym})", _format_pdf_currency(scenario.get("npv_standard_deviation", 0), currency=currency)])
     if radr:
-        writer.writerow(["RADR Adjusted Rate (%)", radr.get("adjusted_discount_rate_pct", "N/A")])
-        writer.writerow([f"Risk-Adjusted NPV ({sym})", _format_pdf_currency(radr.get("adjusted_npv", 0), currency=currency)])
-    writer.writerow([])
+        write_row(["RADR Adjusted Rate (%)", radr.get("adjusted_discount_rate_pct", "N/A")])
+        write_row([f"Risk-Adjusted NPV ({sym})", _format_pdf_currency(radr.get("adjusted_npv", 0), currency=currency)])
+    write_row([])
 
     # 7. Quality Scorecard
     quality = report_data.get("quality", {})
-    writer.writerow(["--- 7. MCCALL QUALITY SCORECARD (VTU MODULE 5) ---"])
-    writer.writerow(["Overall McCall Quality Index", f"{quality.get('overall_index', 0)} / 5.0"])
-    writer.writerow(["Overall Compliance (%)", f"{quality.get('overall_percentage', 0)}%"])
-    writer.writerow(["Factor", "Category", "Rating (1-5)"])
+    write_row(["[7. MCCALL QUALITY SCORECARD (VTU MODULE 5)]"])
+    write_row(["Overall McCall Quality Index", f"{quality.get('overall_index', 0)} / 5.0"])
+    write_row(["Overall Compliance (%)", f"{quality.get('overall_percentage', 0)}%"])
+    write_row(["Factor", "Category", "Rating (1-5)"])
     for cat_name, c_data in quality.get("categories", {}).items():
         factors_dict = c_data.get("factors", c_data.get("factor_scores", {}))
         for factor, score in factors_dict.items():
-            writer.writerow([factor, cat_name, score])
+            write_row([factor, cat_name, score])
 
     return output.getvalue()
 
@@ -387,7 +401,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
     proj_table_data = [
         [
             _p("Project Name", cell_bold_left),
-            _p(proj.get("name", "N/A"), cell_left),
+            _p(proj.get("name", "N/A"), cell_left, user_input=True),
             _p("Allocated Budget", cell_bold_left),
             _p(_format_pdf_currency(proj.get("budget", 0), currency=currency), cell_right),
         ],
@@ -399,15 +413,15 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
         ],
         [
             _p("Requirement Stability", cell_bold_left),
-            _p(proj.get("req_stability", "Medium"), cell_left),
+            _p(proj.get("req_stability", "Medium"), cell_left, user_input=True),
             _p("Customer Involvement", cell_bold_left),
-            _p(proj.get("customer_involvement", "Medium"), cell_left),
+            _p(proj.get("customer_involvement", "Medium"), cell_left, user_input=True),
         ],
         [
             _p("Scope Summary", cell_bold_left),
-            _p(proj.get("description", "N/A"), cell_left),
+            _p(proj.get("description", "N/A"), cell_left, user_input=True),
             _p("Risk / Delivery Need", cell_bold_left),
-            _p(f"{proj.get('risk_level', 'Medium')} Risk / {proj.get('early_delivery', 'Medium')} Early", cell_left),
+            _p(f"{proj.get('risk_level', 'Medium')} Risk / {proj.get('early_delivery', 'Medium')} Early", cell_left, user_input=True),
         ],
     ]
     t_proj = Table(proj_table_data, colWidths=[105, 135, 105, 135])
@@ -528,12 +542,12 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
     ]]
     for r in ranked_risks:
         risk_rows.append([
-            _p(r.get("id", ""), cell_center),
-            _p(r.get("category", ""), cell_left),
+            _p(r.get("id", ""), cell_center, user_input=True),
+            _p(r.get("category", ""), cell_left, user_input=True),
             _p(f"{r.get('probability', 0):.2f}", cell_right),
             _p(_format_pdf_currency(r.get("impact_cost", 0), currency=currency), cell_right),
             _p(_format_pdf_currency(r.get("exposure", 0), currency=currency), cell_right),
-            _p(r.get("mitigation", ""), cell_left),
+            _p(r.get("mitigation", ""), cell_left, user_input=True),
         ])
     if not ranked_risks:
         risk_rows.append([

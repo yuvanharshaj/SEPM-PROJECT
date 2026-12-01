@@ -19,11 +19,13 @@ borderColor = "#2E5D2C"
 
 [client]
 toolbarMode = "minimal"
+showErrorDetails = "none"
 
 [server]
 headless = true
-enableCORS = false
+enableCORS = true
 enableXsrfProtection = true
+enableStaticServing = false
 
 [browser]
 gatherUsageStats = false

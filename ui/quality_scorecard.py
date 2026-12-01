@@ -9,9 +9,13 @@ from core.quality import (
     MCCALL_TAXONOMY,
     ALL_FACTORS,
 )
-from ui.components import render_page_header, render_metric_card, render_score_ring
+from ui.components import (
+    render_page_header,
+    render_metric_card,
+    render_score_ring,
+    save_active_project,
+)
 from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
-from db.database import DatabaseManager
 
 
 def render_quality_scorecard_page():
@@ -25,7 +29,6 @@ def render_quality_scorecard_page():
         st.info("No active project loaded. Configure a project in Setup.")
         return
 
-    db: DatabaseManager = st.session_state.db
     pid = active.get("id", "default")
     saved_scores = active.get("quality_scores") or {f: 3.8 for f in ALL_FACTORS}
     is_dark = get_theme_mode() == "dark"
@@ -145,5 +148,5 @@ def render_quality_scorecard_page():
 
     if st.button("Save quality scorecard to project", type="primary"):
         active["quality_scores"] = user_ratings
-        db.save_complete_project(active)
-        st.success("Quality scores saved.")
+        if save_active_project(active):
+            st.success("Quality scores saved.")

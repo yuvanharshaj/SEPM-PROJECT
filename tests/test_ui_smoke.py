@@ -3,10 +3,12 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 from db.database import DatabaseManager
+from security.limits import reset_rate_limiter
 
 
 @pytest.fixture(scope="module")
 def sample_project_ids():
+    reset_rate_limiter()
     db = DatabaseManager()
     projects = db.list_projects()
     return [p["id"] for p in projects]

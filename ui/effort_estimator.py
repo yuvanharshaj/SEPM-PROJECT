@@ -14,7 +14,7 @@ from core.function_points import (
 from core.cosmic import calculate_cosmic_ffp
 from core.pert import calculate_pert
 from sample_data.samples import get_default_cosmic_processes, get_default_pert_tasks
-from ui.components import render_page_header, render_metric_card
+from ui.components import render_page_header, render_metric_card, save_active_project
 from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
 from db.database import DatabaseManager
 
@@ -110,8 +110,8 @@ def render_effort_estimator_page():
         if st.button("Save COCOMO sizing to project", type="primary"):
             active["cocomo_mode"] = selected_mode
             active["kloc"] = float(input_kloc)
-            db.save_complete_project(active)
-            st.success("COCOMO parameters saved.")
+            if save_active_project(active):
+                st.success("COCOMO parameters saved.")
 
     # -------------------------------------------------------------
     # TAB 2: FUNCTION POINTS (Albrecht FPA)
@@ -184,9 +184,9 @@ def render_effort_estimator_page():
             active["kloc"] = round(target_kloc, 2)
             active["fp_components"] = comp_inputs
             active["gsc_ratings"] = gsc_ratings
-            db.save_complete_project(active)
-            st.success(f"Updated project size to {target_kloc:.2f} KLOC.")
-            st.rerun()
+            if save_active_project(active):
+                st.success(f"Updated project size to {target_kloc:.2f} KLOC.")
+                st.rerun()
 
     # -------------------------------------------------------------
     # TAB 3: COSMIC FULL FUNCTION POINTS

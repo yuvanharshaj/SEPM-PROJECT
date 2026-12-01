@@ -18,7 +18,13 @@ from sample_data.samples import (
     get_default_pert_tasks,
     get_default_sprint_params,
 )
-from ui.components import render_page_header, render_metric_card
+from security.limits import check_rate_limit, RateLimitExceededError
+from security.validation import slugify_filename
+from ui.components import (
+    render_page_header,
+    render_metric_card,
+    get_active_workspace_token,
+)
 from ui.format import format_currency, get_currency_symbol, get_active_currency
 
 
@@ -132,9 +138,15 @@ def render_report_page():
         "quality": qual_res.to_dict(),
     }
 
+    try:
+        check_rate_limit(get_active_workspace_token(), "export")
+    except RateLimitExceededError as exc:
+        st.error(str(exc))
+        return
+
     pdf_bytes = generate_consolidated_pdf(report_bundle, currency=curr)
     csv_text = generate_consolidated_csv(report_bundle, currency=curr)
-    proj_slug = active.get("name", "project").replace(" ", "_").lower()
+    proj_slug = slugify_filename(active.get("name", "project"))
     pdf_kb = len(pdf_bytes) / 1024.0
     csv_kb = len(csv_text.encode("utf-8")) / 1024.0
 

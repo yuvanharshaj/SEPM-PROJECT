@@ -1,6 +1,8 @@
 """ProcessCompass: Decision-support tool for software engineering management."""
 
 import inspect
+import logging
+from typing import Callable
 import streamlit as st
 
 st.set_page_config(
@@ -10,6 +12,8 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+from security.limits import RateLimitExceededError, QuotaExceededError
+from security.validation import ValidationError
 from ui.components import init_app_state
 from ui.project_setup import render_project_setup_page
 from ui.model_advisor import render_model_advisor_page
@@ -20,19 +24,36 @@ from ui.business_case import render_business_case_page
 from ui.quality_scorecard import render_quality_scorecard_page
 from ui.report_view import render_report_page
 
+logger = logging.getLogger("process_compass")
+
+
+def _with_error_boundary(fn: Callable[[], None]) -> Callable[[], None]:
+    """Wrap page renderer to ensure internal errors never expose stack traces or tokens."""
+    def _wrapped() -> None:
+        try:
+            fn()
+        except (ValidationError, RateLimitExceededError, QuotaExceededError, PermissionError) as exc:
+            st.error(str(exc))
+        except Exception as exc:
+            # Log only exception class name cleanly; never log user text or workspace tokens
+            logger.warning("Unhandled view exception: %s", type(exc).__name__)
+            st.error("An unexpected error occurred while rendering this view. Please refresh or return to Setup.")
+    _wrapped.__name__ = fn.__name__
+    return _wrapped
+
 
 def main():
     init_app_state()
 
     page_specs = [
-        ("Setup", ":material/settings:", "setup", True, render_project_setup_page),
-        ("Process", ":material/account_tree:", "process", False, render_model_advisor_page),
-        ("Agile", ":material/bolt:", "agile", False, render_agile_lab_page),
-        ("Estimate", ":material/calculate:", "estimate", False, render_effort_estimator_page),
-        ("Risk", ":material/warning:", "risk", False, render_risk_register_page),
-        ("Business", ":material/trending_up:", "business", False, render_business_case_page),
-        ("Quality", ":material/verified:", "quality", False, render_quality_scorecard_page),
-        ("Report", ":material/description:", "report", False, render_report_page),
+        ("Setup", ":material/settings:", "setup", True, _with_error_boundary(render_project_setup_page)),
+        ("Process", ":material/account_tree:", "process", False, _with_error_boundary(render_model_advisor_page)),
+        ("Agile", ":material/bolt:", "agile", False, _with_error_boundary(render_agile_lab_page)),
+        ("Estimate", ":material/calculate:", "estimate", False, _with_error_boundary(render_effort_estimator_page)),
+        ("Risk", ":material/warning:", "risk", False, _with_error_boundary(render_risk_register_page)),
+        ("Business", ":material/trending_up:", "business", False, _with_error_boundary(render_business_case_page)),
+        ("Quality", ":material/verified:", "quality", False, _with_error_boundary(render_quality_scorecard_page)),
+        ("Report", ":material/description:", "report", False, _with_error_boundary(render_report_page)),
     ]
 
     nav_sig = inspect.signature(st.navigation)

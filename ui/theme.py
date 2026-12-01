@@ -25,8 +25,8 @@ def get_theme_mode() -> Optional[str]:
             mode = getattr(t, "type", None) or (t.get("type") if isinstance(t, dict) else None)
             if mode in ("light", "dark"):
                 return mode
-    except Exception:
-        pass
+    except (RuntimeError, AttributeError, KeyError, TypeError):
+        return None
     return None
 
 
