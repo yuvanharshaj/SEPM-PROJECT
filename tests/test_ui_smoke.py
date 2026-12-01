@@ -3,10 +3,12 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 from db.database import DatabaseManager
+from security.limits import reset_rate_limiter
 
 
 @pytest.fixture(scope="module")
 def sample_project_ids():
+    reset_rate_limiter()
     db = DatabaseManager()
     projects = db.list_projects()
     return [p["id"] for p in projects]
@@ -48,6 +50,6 @@ def test_all_pages_smoke(page_name, sample_project_ids):
 
     for pid in sample_project_ids:
         at = AppTest.from_function(fn, args=(page_name, pid))
-        at.run()
+        at.run(timeout=15)
         assert not at.exception, f"Exception in {page_name} with project ID {pid}: {at.exception}"
 

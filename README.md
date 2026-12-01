@@ -5,10 +5,10 @@
 ### Decision-Support Tool for Software Process Model Selection, Sizing, Risk, Business Case, and Quality Management
 
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.64.0-FF4B4B?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![pytest](https://img.shields.io/badge/pytest-Passing%20(51%2F51)-0A9EDC?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-2E5D2C?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![pytest](https://img.shields.io/badge/pytest-Passing%20(59%2F59)-5B8F43?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Curriculum](https://img.shields.io/badge/VTU%20Syllabus-24CS51%20SEPM-0D47A1.svg)](https://vtu.ac.in/)
+[![Curriculum](https://img.shields.io/badge/VTU%20Syllabus-24CS51%20SEPM-1B3B1A.svg)](https://vtu.ac.in/)
 
 </div>
 
@@ -18,6 +18,7 @@
 
 - [Overview](#overview)
 - [Key Features](#key-features)
+- [Private Workspaces & Security](#private-workspaces--security)
 - [VTU 24CS51 Syllabus Mapping](#vtu-24cs51-syllabus-mapping)
 - [System Architecture](#system-architecture)
 - [Tech Stack](#tech-stack)
@@ -36,7 +37,7 @@
 
 ## Overview
 
-**ProcessCompass** is an end-to-end, decision-support software engineering management application engineered for the **VTU 5th Semester Computer Science & Engineering syllabus (24CS51: Software Engineering & Project Management)**.
+**ProcessCompass** is an end-to-end, decision-support software engineering management application built for the **VTU 5th Semester Computer Science & Engineering syllabus (24CS51: Software Engineering & Project Management)**.
 
 Software project failures frequently originate from premature process model selection, unrealistic parametric effort estimation, unquantified risk exposures, or misaligned capital budgeting. **ProcessCompass** bridges classical software engineering literature with modern agile practices. Given high-level project parameters and environmental drivers, it automatically:
 - Synthesizes lifecycle suitability across predictive, iterative, and agile models.
@@ -47,17 +48,17 @@ Software project failures frequently originate from premature process model sele
 - Benchmarks quality posture across **McCall's 11-factor software quality model**.
 - Compiles consolidated executive summaries downloadable in **PDF** and **CSV** formats.
 
-The interface adheres to minimal, distraction-free design principles: clean top navigation, Inter typography, native light/neutral styling with a single muted accent (`#1d4ed8`), zero animations or layout shifts, and full responsiveness across mobile (360x640) and desktop (up to 2560x1440) viewports.
+The interface uses a **green glass design system** across both **light and dark modes**: soft sage frosted surfaces with hairline borders, a dark-green top pill navigation bar (`st.navigation(position="top")`), tabular numerals, INR (₹) / USD ($) / EUR (€) formatting, subtle CSS transitions (respecting `prefers-reduced-motion`), and responsive layouts tested from **320px** mobile viewports up to **2560px** desktop displays.
 
 ---
 
 ## Key Features
 
 1. **Setup (Project Setup & Workspace Configuration)**:
-   - Zero-configuration SQLite database manager with automatic schema creation and cascade constraints.
+   - Zero-configuration SQLite storage with isolated private visitor workspaces (`?ws=`) and read-only shared sample templates (copy-on-edit).
    - Comprehensive administrative inputs: Team size, duration, budget, requirement volatility, customer involvement, and risk tolerance.
    - 3 preloaded VTU benchmark reference projects: **College ERP System**, **Mobile Banking App**, and **Embedded IoT Medical Device**.
-   - Currency configuration (INR ₹, USD $, EUR €) with Indian digit grouping and compact lakh/crore KPI display.
+   - Currency selector (INR ₹, USD $, EUR €) with Indian digit grouping (`12,34,567`) and compact lakh/crore KPI display.
 
 2. **Process (Process Model Advisor)**:
    - Multi-criteria weighted decision engine evaluating **Waterfall, Incremental, Evolutionary/Spiral, Scrum, XP, and Unified Process (UP)**.
@@ -95,6 +96,18 @@ The interface adheres to minimal, distraction-free design principles: clean top 
 8. **Report (Consolidated Executive Synthesis)**:
    - Unified executive reporting dashboard uniting all analytical engines.
    - One-click publication-grade **PDF Report Generation** (built with ReportLab with DejaVu Sans TrueType typography for native ₹ rendering) and raw **CSV Dataset Export**.
+
+---
+
+## Private Workspaces & Security
+
+ProcessCompass runs without user accounts while keeping visitor projects isolated:
+
+- **Private Workspace Links (`?ws=`)**: Visiting the app assigns a 192-bit URL-safe capability token in `?ws=`. Any edits or new projects saved in that session belong strictly to that workspace (`owner = ?`), enforced server-side in [`db/database.py`](db/database.py).
+- **Copy-on-Edit Benchmarks**: The 3 preloaded sample projects live under a read-only shared template owner (`__template__`). Modifying a sample creates a private copy in the active workspace without affecting other visitors.
+- **Abuse & Output Protections**: Server-side payload validation (`security/validation.py`), per-workspace rate limits (`30` writes/min, `10` exports/min) and quotas (`20` projects max, `200` risks/project, `30`-day idle cleanup in `security/limits.py`), HTML/PDF escaping, and CSV formula-injection neutralization (`'`).
+
+Full threat model details, platform notes, and the 20-point security audit table are documented in [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -169,7 +182,8 @@ flowchart TD
 The technology stack is explicitly pinned to eliminate dependency drift:
 
 - **Language**: Python 3.11 / 3.12 / 3.13
-- **Web Application Framework**: `streamlit==1.64.0`
+- **Web Application Framework**: `streamlit==1.67.0`
+- **Image Processing**: `pillow==13.0.0`
 - **Data Engineering**: `pandas==3.0.2`, `numpy==2.4.4`
 - **Interactive Visualizations**: `plotly==7.1.0`, `matplotlib==3.10.8`
 - **Document & PDF Generation**: `reportlab==4.4.4`
@@ -182,15 +196,20 @@ The technology stack is explicitly pinned to eliminate dependency drift:
 
 ```text
 SEPM-PROJECT/
-├── .gitignore                     # Git ignore rules for Python, SQLite & environments
+├── .github/
+│   ├── dependabot.yml             # Weekly automated pip and GitHub Actions security updates
+│   └── workflows/
+│       └── ci.yml                 # pytest, pip-audit, and Bandit CI security pipeline
+├── .gitignore                     # Git ignore rules for Python, SQLite, secrets & environments
 ├── .streamlit/
-│   └── config.toml                # Native neutral light theme & server configuration
+│   └── config.toml                # Green glass light/dark themes, XSRF, CORS & client hardening
 ├── LICENSE                        # MIT License
-├── README.md                      # Engineering and academic manual
-├── requirements.txt               # Exact pinned production dependencies
+├── README.md                      # Project overview and usage guide
+├── SECURITY.md                    # Threat model, 20-point security audit table & disclosure policy
+├── requirements.txt               # Pinned runtime dependencies
 ├── run.bat                        # Windows automated launcher
 ├── run.sh                         # Linux/macOS automated launcher
-├── app.py                         # Application entrypoint with st.navigation(position="top")
+├── app.py                         # Application entrypoint with st.navigation(position="top") & error boundary
 │
 ├── core/                          # Pure algorithmic computation engines (zero UI dependencies)
 │   ├── __init__.py                # Package exports
@@ -203,20 +222,25 @@ SEPM-PROJECT/
 │   ├── risk.py                    # Risk Table, Risk Exposure (P x I), and 2D matrix
 │   ├── business_case.py           # Cash flows, NPV, ROI, Payback, Scenario EMV & RADR
 │   ├── quality.py                 # McCall's 11 Quality Factors & SQA assessment
-│   └── report.py                  # ReportLab PDF & CSV consolidated export engines
+│   └── report.py                  # ReportLab A4 PDF & CSV export engines with formula/XSS escaping
 │
 ├── db/                            # SQLite Persistence Layer
 │   ├── __init__.py
-│   └── database.py                # DatabaseManager with schema DDL & cascade queries
+│   └── database.py                # Parameterized DatabaseManager, workspace ownership & migrations
+│
+├── security/                      # Input validation, output sanitization & abuse controls
+│   ├── __init__.py
+│   ├── limits.py                  # Per-workspace rate limits, project/risk quotas & 30-day TTL
+│   └── validation.py              # Strict payload bounds, workspace tokens, CSV & filename sanitizers
 │
 ├── sample_data/                   # Curated VTU benchmark reference projects
 │   ├── __init__.py
-│   └── samples.py                 # College ERP, Mobile Banking App, Embedded IoT Device
+│   └── samples.py                 # College ERP, Mobile Banking App, Embedded IoT Medical Device
 │
 ├── ui/                            # Streamlit presentation views & UI controllers
 │   ├── __init__.py
-│   ├── theme.py                   # Clean CSS tokens (<150 lines) & Plotly theme helper
-│   ├── components.py              # Header popover, state initialization & number formatting
+│   ├── theme.py                   # Green glass CSS design system, light/dark tokens & Plotly theme
+│   ├── components.py              # Header popover, workspaces, SVG score ring, bars & wrapped tables
 │   ├── project_setup.py           # Setup page view & benchmark selection
 │   ├── model_advisor.py           # Process page view & weight customizers
 │   ├── agile_lab.py               # Agile page view, sprint burndown & cost curves
@@ -224,10 +248,10 @@ SEPM-PROJECT/
 │   ├── risk_register.py           # Risk page view, exposure table & scatter plot
 │   ├── business_case.py           # Business page view, DCF, scenario EMV & RADR
 │   ├── quality_scorecard.py       # Quality page view, 11-factor checklist & radar chart
-│   └── report_view.py             # Report page view & download controls
+│   └── report_view.py             # Report page view & rate-limited download controls
 │
 ├── docs/                          # Project documentation & graphical assets
-│   └── screenshots/               # Desktop and responsive mobile application screenshots
+│   └── screenshots/               # Light, dark, and responsive mobile application screenshots
 │       ├── 01_project_setup.png
 │       ├── 02_model_advisor.png
 │       ├── 03_effort_estimator.png
@@ -236,21 +260,23 @@ SEPM-PROJECT/
 │       ├── 06_quality_scorecard.png
 │       ├── 07_consolidated_report.png
 │       ├── 08_agile_lab.png
+│       ├── dark_quality_scorecard.png
 │       ├── mobile_navigation.png
 │       └── mobile_estimate.png
 │
-└── tests/                         # Automated test suite (51 tests: 43 unit + 8 UI smoke)
+└── tests/                         # Automated test suite (59 tests: 43 unit + 8 security + 8 UI smoke)
     ├── test_advisor.py            # Lifecycle scoring & weights validation
     ├── test_agile.py              # Agile models, sprint planning & cost curves
     ├── test_business_case.py      # NPV, ROI, Payback, Scenario EMV & RADR tests
     ├── test_cocomo.py             # Boehm equations & mode coefficient verification
     ├── test_cosmic.py             # COSMIC data movements & hours/PM conversion
-    ├── test_db.py                 # SQLite DDL, preloading & CRUD transactions
+    ├── test_db.py                 # SQLite DDL, preloading, ownership & deletion rules
     ├── test_function_points.py    # Albrecht UFP, VAF boundaries & language factors
     ├── test_pert.py               # Three-point expected effort & confidence intervals
     ├── test_quality.py            # McCall 11-factor taxonomy & MQI indexing
     ├── test_report.py             # Automated ReportLab PDF & CSV compilation
     ├── test_risk.py               # Risk Exposure (P x I) & matrix categorization
+    ├── test_security.py           # SQLi, XSS, CSV injection, isolation, quotas & validation tests
     └── test_ui_smoke.py           # AppTest UI smoke tests across all 8 pages & 3 projects
 ```
 
@@ -286,34 +312,33 @@ Follow this 7-step walkthrough using the preloaded **"College ERP System"** samp
 1. **Step 1: Inspect Project Constraints (Setup)**
    - Click **Setup** in the top navigation bar.
    - Select **College ERP System** using the right-aligned header popover (`College ERP System · INR`).
-   - Review team size (14 engineers), duration (12 months), allocated budget (₹70,00,000 / ₹70.0 L), and requirement volatility (Medium).
+   - Review team size (10 staff), duration (11 months), allocated budget (₹79,00,000 / ₹79.0 L), and requirement stability (Medium).
 2. **Step 2: Recommend an Optimal Lifecycle (Process)**
    - Navigate to **Process**.
-   - Inspect the ranked compatibility chart. Observe how **Incremental / Waterfall** scores highest due to medium stability and academic calendar release gates.
-   - Expand the lower-ranked lifecycles to inspect why models like XP face friction due to larger team size.
+   - Inspect the ranked compatibility chart. Observe **Incremental** (90.4% match) and **Scrum** (89.6% match) leading due to medium stability and moderate schedule pressure.
+   - Expand the lower-ranked lifecycles to inspect why models such as **Waterfall** (61.2%) face friction under evolving university workflows.
 3. **Step 3: Plan Agile Release Cadence (Agile)**
    - Navigate to **Agile**.
-   - Under **Sprint Capacity & Burndown Planner**, review backlog story points (120) and velocity (25 points/sprint).
-   - Review the forecasted 5 sprints (10 weeks) and the interactive burndown chart.
-   - Inspect the **Cost of Change** chart to analyze how continuous integration prevents exponential rework escalation.
+   - Under **Sprint planner**, review backlog story points (600) and velocity (25 points/sprint).
+   - Review the forecasted 24 sprints (48 weeks) and the interactive burndown chart.
+   - Inspect the **Cost of change** chart to analyze how continuous integration prevents exponential rework escalation.
 4. **Step 4: Estimate Project Effort & Sizing (Estimate)**
    - Navigate to **Estimate**.
-   - In **Basic COCOMO**, examine the 65 KLOC sizing under *Semi-detached* mode ($134.7\text{ PM}$).
-   - In **Function Points**, review the 5 information domain counts and 14 GSC ratings yielding $\approx 850\text{ AFP}$.
-   - In **COSMIC FFP**, inspect the data movements ($E, X, R, W$) across functional processes.
-   - In **Bottom-Up PERT**, review the three-point estimates and inspect the 90% statistical confidence interval.
+   - In **COCOMO**, examine the 24.0 KLOC sizing under *Semi-detached* mode (105.4 PM / 16,869 hrs, 12.8 months).
+   - In **Function points**, review the 5 information domain counts and 14 GSC ratings yielding 469 AFP (114.2 PM).
+   - In **COSMIC FFP**, inspect the data movements ($E, X, R, W$) across functional processes yielding 1,220 CFP (91.5 PM / 14,640 hrs).
+   - In **PERT**, review the three-point task estimates yielding 105.8 PM (16,933 hrs) and the 90% confidence interval.
 5. **Step 5: Prioritize Software Risks (Risk)**
    - Open **Risk**.
-   - Examine the 4 logged project risks (LMS API failure, exam scaling bottleneck, faculty adoption friction, payment gateway timeouts).
-   - Review calculated Risk Exposure ($RE = P \times I$) and observe their placement on the 2D scatter bubble chart.
+   - Examine the 4 logged project risks (database pool exhaustion, grading rule changes, payment gateway delays, faculty adoption friction).
+   - Review calculated Risk Exposure (total ₹13.45 L) and inspect the 2D bubble scatter plot.
 6. **Step 6: Assess Capital Feasibility & Scenario Risk (Business)**
    - Navigate to **Business**.
-   - Review 5-year cash inflows and 10% discount rate generating positive NPV and simple ROI.
-   - Inspect **Scenario Risk Evaluation** to analyze Expected NPV (EMV) weighted across Optimistic, Likely, and Pessimistic outcomes.
-   - Inspect **Risk-Adjusted Discount Rate (RADR)** to verify financial resilience when adding a 3% risk premium.
+   - Review 5-year cash inflows and 10% discount rate generating ₹52.17 L NPV, 126.6% simple ROI, and a 2.72-year payback period.
+   - Inspect **Scenario evaluation** to analyze Expected NPV (₹47.79 L) across Optimistic, Likely, and Pessimistic outcomes, and verify hurdle resilience under **Risk-adjusted discount rate**.
 7. **Step 7: Conduct Quality Audit & Export Executive Report (Report)**
-   - Check **Quality** to inspect the 11 McCall factors on the polar radar chart.
-   - Navigate to **Report** and click **Download PDF Summary** and **Download CSV Data** to export the consolidated synthesis.
+   - Check **Quality** to inspect the McCall Quality Index gauge (3.94 / 5.0) and the 11-factor radar chart.
+   - Navigate to **Report** and click **Download PDF report** or **Download CSV data** to export the consolidated synthesis.
 
 ---
 
@@ -433,7 +458,7 @@ r_{\text{adjusted}} = r_{\text{base}} + r_{\text{premium}}, \quad \text{NPV}_{\t
 
 ## Automated Test Suite
 
-The test suite validates every empirical formula, boundary condition, database transaction, and Streamlit view across **51 automated tests** (43 unit tests + 8 UI smoke tests):
+The test suite validates every empirical formula, boundary condition, database migration, security invariant, and Streamlit view across **59 automated tests** (43 unit tests + 8 security regression tests + 8 UI smoke tests):
 
 ```bash
 python -m pytest tests/ -v
@@ -449,8 +474,9 @@ python -m pytest tests/ -v
 - `test_risk.py`: $RE = P \times I$ calculation, exposure ranking, empty register handling.
 - `test_business_case.py`: Cash flow discounting, NPV, ROI, linear payback, scenario EMV, and RADR.
 - `test_quality.py`: McCall's 11-factor taxonomy, pillar averages, MQI score calculation.
-- `test_db.py`: SQLite DDL execution, sample preloading, CRUD transactions, cascade deletion.
-- `test_report.py`: Automated ReportLab PDF compilation and CSV formatting.
+- `test_db.py`: SQLite DDL execution, sample preloading, ownership guards, and deletion locks.
+- `test_report.py`: Automated ReportLab A4 PDF compilation and CSV formatting.
+- `test_security.py`: SQLi literal storage, XSS escaping, CSV formula neutralization, workspace isolation, 30-day TTL cleanup, idempotent migration, rate limits, quotas, and strict input bounds.
 - `test_ui_smoke.py`: Streamlit `AppTest` verifying all 8 views render without exceptions across all benchmark projects.
 
 ---
@@ -505,9 +531,16 @@ python -m pytest tests/ -v
 
 ---
 
+### Dark Mode
+
+*Green glass dark surface styling with high-contrast green accents (`#8FCF6A` / `#F3FBE6`).*
+![Dark Mode Quality View](docs/screenshots/dark_quality_scorecard.png)
+
+---
+
 ### Responsive Layout
 
-ProcessCompass automatically adapts across viewports from 360px mobile displays up to 2560px ultra-wide monitors without horizontal scroll.
+ProcessCompass automatically adapts across viewports from 320px mobile displays up to 2560px ultra-wide monitors without horizontal scroll.
 
 <p align="center">
   <img src="docs/screenshots/mobile_navigation.png" width="45%" alt="Mobile Navigation View" />

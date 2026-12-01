@@ -3,7 +3,8 @@
 import streamlit as st
 import pandas as pd
 from db.database import DatabaseManager
-from ui.components import render_page_header
+from security.limits import RateLimitExceededError
+from ui.components import render_page_header, render_metric_card, save_active_project
 from ui.format import format_currency, get_currency_symbol
 
 
@@ -27,57 +28,38 @@ def render_project_setup_page():
     if active:
         m_col1, m_col2, m_col3, m_col4 = st.columns(4)
         with m_col1:
-            with st.container(border=True):
-                st.metric("Team size", f"{active.get('team_size', 0)} staff")
+            render_metric_card("Team size", f"{active.get('team_size', 0)} staff", icon="users")
         with m_col2:
-            with st.container(border=True):
-                st.metric("Duration", f"{active.get('duration', 0)} months")
+            render_metric_card("Duration", f"{active.get('duration', 0)} months", icon="clock")
         with m_col3:
-            with st.container(border=True):
-                st.metric("Budget", format_currency(active.get("budget", 0), compact=True))
+            render_metric_card("Budget", format_currency(active.get("budget", 0), compact=True), icon="wallet")
         with m_col4:
-            with st.container(border=True):
-                st.metric("Requirement stability", str(active.get("req_stability", "Medium")))
+            render_metric_card("Requirement stability", str(active.get("req_stability", "Medium")), icon="sliders")
 
-    st.markdown("## Benchmark projects")
-    df_samples = pd.DataFrame([
-        {
-            "ID": p["id"],
-            "Project name": p["name"],
-            "Team size": f"{p.get('team_size', 0)} staff",
-            "Duration": f"{p.get('duration', 0)} mos",
-            "Budget": format_currency(p.get("budget", 0), compact=True),
-            "Stability": p.get("req_stability", "Medium"),
-            "Risk": p.get("risk_level", "Medium"),
-        }
-        for p in all_projects
-    ])
-    st.dataframe(df_samples, use_container_width=True, hide_index=True)
+    with st.expander("Sample projects and database defaults"):
+        df_samples = pd.DataFrame([
+            {
+                "ID": p["id"],
+                "Project name": p["name"],
+                "Team size": f"{p.get('team_size', 0)} staff",
+                "Duration": f"{p.get('duration', 0)} mos",
+                "Budget": format_currency(p.get("budget", 0), compact=True),
+                "Stability": p.get("req_stability", "Medium"),
+                "Risk": p.get("risk_level", "Medium"),
+            }
+            for p in all_projects
+        ])
+        st.dataframe(df_samples, width="stretch", hide_index=True)
 
-    col_bench_act, col_reset = st.columns([3, 1])
-    with col_bench_act:
-        bench_map = {p["id"]: p["name"] for p in all_projects}
-        sel_bench_id = st.selectbox(
-            "Load benchmark",
-            options=list(bench_map.keys()),
-            format_func=lambda x: bench_map.get(x, str(x)),
-            index=list(bench_map.keys()).index(active.get("id")) if active and active.get("id") in bench_map else 0,
-            key="sel_bench_preload",
-            label_visibility="collapsed",
-        )
-        if sel_bench_id != (active.get("id") if active else None):
-            if st.button("Activate selected project"):
-                st.session_state.current_project_id = sel_bench_id
-                st.session_state.current_project = db.get_project_by_id(sel_bench_id)
+        if st.button("Reset defaults", help="Reset active workspace to the 3 VTU benchmark templates"):
+            try:
+                db.reset_to_defaults()
+                all_projects = db.list_projects()
+                st.session_state.current_project_id = all_projects[0]["id"]
+                st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
                 st.rerun()
-
-    with col_reset:
-        if st.button("Reset defaults", help="Reset database to 3 VTU benchmark projects"):
-            db.reset_to_defaults()
-            all_projects = db.list_projects()
-            st.session_state.current_project_id = all_projects[0]["id"]
-            st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
-            st.rerun()
+            except RateLimitExceededError as exc:
+                st.error(str(exc))
 
     if not active:
         st.info("No active project loaded. Select or create a project above.")
@@ -140,9 +122,9 @@ def render_project_setup_page():
         btn_save, btn_del = st.columns([3, 1])
         with btn_save:
             # Single primary button on page
-            save_clicked = st.form_submit_button("Save changes", type="primary", use_container_width=True)
+            save_clicked = st.form_submit_button("Save changes", type="primary", width="stretch")
         with btn_del:
-            delete_clicked = st.form_submit_button("Delete project", use_container_width=True)
+            delete_clicked = st.form_submit_button("Delete project", width="stretch")
 
         if save_clicked:
             active["name"] = p_name.strip()
@@ -156,20 +138,26 @@ def render_project_setup_page():
             active["early_delivery"] = p_early
             active["team_experience"] = p_exp
 
-            db.save_complete_project(active)
-            st.session_state.current_project = db.get_project_by_id(active["id"])
-            st.success("Project configuration updated.")
-            st.rerun()
+            if save_active_project(active):
+                st.success("Project configuration updated.")
+                st.rerun()
 
         if delete_clicked:
-            if len(all_projects) <= 1:
+            if active.get("is_template"):
+                st.info("Shared benchmark templates are read-only; edit and save to create your own editable workspace copy.")
+            elif len(all_projects) <= 1:
                 st.error("Cannot delete the only remaining project.")
             else:
-                db.delete_project(active["id"])
-                all_projects = db.list_projects()
-                st.session_state.current_project_id = all_projects[0]["id"]
-                st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
-                st.rerun()
+                try:
+                    if db.delete_project(active["id"]):
+                        all_projects = db.list_projects()
+                        st.session_state.current_project_id = all_projects[0]["id"]
+                        st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
+                        st.rerun()
+                    else:
+                        st.error("Project could not be deleted from the active workspace.")
+                except RateLimitExceededError as exc:
+                    st.error(str(exc))
 
     # Create new project in secondary expander
     with st.expander("Create new project"):
@@ -216,7 +204,5 @@ def render_project_setup_page():
                             "Reusability": 3.5, "Interoperability": 3.5,
                         },
                     }
-                    new_id = db.save_complete_project(new_data)
-                    st.session_state.current_project_id = new_id
-                    st.session_state.current_project = db.get_project_by_id(new_id)
-                    st.rerun()
+                    if save_active_project(new_data):
+                        st.rerun()

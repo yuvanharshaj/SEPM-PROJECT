@@ -2,11 +2,11 @@
 
 import streamlit as st
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 
 from core.advisor import evaluate_models, DEFAULT_CRITERIA_WEIGHTS, CRITERIA_KEYS
-from ui.components import render_page_header
-from ui.theme import apply_plotly_theme
+from ui.components import render_page_header, render_metric_card, render_ranking_bars
+from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
 
 
 def render_model_advisor_page():
@@ -20,7 +20,6 @@ def render_model_advisor_page():
         st.info("No active project loaded. Configure a project in Setup.")
         return
 
-    # Secondary material in an expander
     with st.expander("Evaluation criteria weights"):
         st.caption("Adjust relative weights from 0.5 (low influence) to 4.0 (critical factor).")
         w_cols = st.columns(4)
@@ -41,19 +40,23 @@ def render_model_advisor_page():
     result = evaluate_models(active, custom_weights=custom_weights)
     top_model = result.top_model
 
-    # 3 Metrics in simple bordered containers
     m_col1, m_col2, m_col3 = st.columns(3)
     with m_col1:
-        with st.container(border=True):
-            st.metric("Top recommendation", top_model.model_name)
+        render_metric_card("Top recommendation", top_model.model_name, icon="award")
     with m_col2:
-        with st.container(border=True):
-            st.metric("Compatibility match", f"{top_model.percentage}%")
+        render_metric_card("Compatibility match", f"{top_model.percentage:.1f}%", icon="percent")
     with m_col3:
-        with st.container(border=True):
-            st.metric("Models evaluated", len(result.ranked_models))
+        render_metric_card("Models evaluated", f"{len(result.ranked_models)}", icon="layers")
 
-    st.markdown("## Lifecycle ranking")
+    with st.container(border=True):
+        st.markdown(f"### Recommended lifecycle: {top_model.model_name}")
+        st.write(top_model.justification.replace("**", ""))
+        render_ranking_bars(
+            [{"name": m.model_name, "percentage": m.percentage} for m in result.ranked_models],
+            max_items=3,
+        )
+
+    st.markdown("## Suitability ranking")
     df_models = pd.DataFrame([
         {
             "Rank": f"#{m.rank}",
@@ -65,44 +68,45 @@ def render_model_advisor_page():
         for m in result.ranked_models
     ])
 
+    is_dark = get_theme_mode() == "dark"
+    bar_colors = [
+        (PALETTE["green_400"] if is_dark else PALETTE["green_800"]) if m.rank == 1 else PALETTE["green_600"]
+        if m.rank <= 3
+        else "rgba(91, 143, 67, 0.45)"
+        for m in result.ranked_models
+    ]
+
     col_chart, col_tbl = st.columns([1.2, 1.0])
     with col_chart:
-        fig = px.bar(
-            df_models,
-            x="Match (%)",
-            y="Model",
+        fig = go.Figure(go.Bar(
+            x=df_models["Match (%)"],
+            y=df_models["Model"],
             orientation="h",
-            color="Match (%)",
-            color_continuous_scale=["#94a3b8", "#1d4ed8"],
-            text="Match (%)",
-        )
+            marker=dict(color=bar_colors, line=dict(width=0)),
+            text=[f"{v:.1f}%" for v in df_models["Match (%)"]],
+            textposition="outside",
+            showlegend=False,
+        ))
         fig.update_layout(
             yaxis={"autorange": "reversed", "title": ""},
-            xaxis={"range": [0, 105], "title": "Match percentage"},
-            coloraxis_showscale=False,
+            xaxis={"range": [0, 110], "title": "Match percentage"},
+            showlegend=False,
         )
-        fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-        fig = apply_plotly_theme(fig, height=320)
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "displaylogo": False})
+        render_plotly_chart(fig, height=340)
 
     with col_tbl:
         st.dataframe(
             df_models[["Rank", "Model", "Match (%)", "Raw score", "Suitability"]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
-        st.caption(result.executive_summary)
+        st.caption(result.executive_summary.replace("**", ""))
 
-    # Rationale and trade-offs in secondary expanders
-    st.markdown("## Comparative analysis")
-    for m in result.ranked_models:
-        with st.expander(f"Rank {m.rank}: {m.model_name} ({m.percentage}%)", expanded=(m.rank == 1)):
-            st.write(m.justification)
-            if m.strengths:
-                st.markdown("**Aligned characteristics:**")
-                for s in m.strengths:
-                    st.markdown(f"- {s}")
+    with st.expander("Why other models scored lower"):
+        for m in result.ranked_models[1:]:
+            st.markdown(f"**Rank #{m.rank} — {m.model_name} ({m.percentage:.1f}%)**")
+            st.write(m.justification.replace("**", ""))
             if m.drawbacks:
-                st.markdown("**Friction points:**")
                 for d in m.drawbacks:
                     st.markdown(f"- {d}")
+            st.divider()

@@ -10,16 +10,21 @@ Syllabus Reference:
 
 import io
 import csv
+import html
+import re
 import pathlib
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 
 import matplotlib
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT, TA_CENTER
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
@@ -28,6 +33,7 @@ from reportlab.platypus import (
     TableStyle,
     HRFlowable,
 )
+from security.validation import sanitize_csv_cell
 
 # Register Unicode TrueType fonts (DejaVu Sans) from Matplotlib if available
 FONT_NAME = "Helvetica"
@@ -50,8 +56,43 @@ except Exception:
     RUPEE_CHAR = "Rs."
 
 
+class _NumberedCanvas(canvas.Canvas):
+    """Canvas tracking total page count for 'Page X of Y' footers."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved_page_states: List[Dict[str, Any]] = []
+
+    def showPage(self):
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        total_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self._draw_footer(total_pages)
+            super().showPage()
+        super().save()
+
+    def _draw_footer(self, page_count: int):
+        self.saveState()
+        self.setStrokeColor(colors.HexColor("#C7E9A5"))
+        self.setLineWidth(0.6)
+        self.line(20 * mm, 15 * mm, A4[0] - 20 * mm, 15 * mm)
+        self.setFont(FONT_NAME, 8)
+        self.setFillColor(colors.HexColor("#2E5D2C"))
+        self.drawString(20 * mm, 10.5 * mm, "ProcessCompass - VTU 24CS51 Decision-Support Report")
+        self.drawRightString(
+            A4[0] - 20 * mm,
+            10.5 * mm,
+            f"Page {self._pageNumber} of {page_count}",
+        )
+        self.restoreState()
+
+
 def _format_pdf_currency(val: float, currency: str = "INR", precision: int = 0) -> str:
-    """Format currency values safely for PDF output using active font capabilities."""
+    """Format currency values safely for PDF/CSV output using active font capabilities."""
     if val is None:
         return "N/A"
     try:
@@ -64,7 +105,6 @@ def _format_pdf_currency(val: float, currency: str = "INR", precision: int = 0) 
 
     if currency == "INR":
         sym = RUPEE_CHAR
-        # Indian comma grouping
         s = str(int(round(an)))
         if len(s) <= 3:
             grouped = s
@@ -81,97 +121,121 @@ def _format_pdf_currency(val: float, currency: str = "INR", precision: int = 0) 
         formatted = f"{sym}{grouped}"
     elif currency == "EUR":
         formatted = f"€{an:,.{precision}f}"
-    else:  # USD
+    else:
         formatted = f"${an:,.{precision}f}"
 
     return f"-{formatted}" if is_neg else formatted
 
 
+def _clean_markup(text: Any) -> str:
+    """Escape XML entities and translate system Markdown bold spans into ReportLab <b> tags cleanly."""
+    raw = str(text if text is not None else "")
+    escaped = html.escape(raw, quote=False)
+    converted = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+    return converted.replace("**", "")
+
+
+def _escape_user_text(text: Any) -> str:
+    """Strictly escape user-controlled text for ReportLab without any markup interpretation."""
+    return html.escape(str(text if text is not None else ""), quote=False)
+
+
+def _p(text: Any, style: ParagraphStyle, user_input: bool = False) -> Paragraph:
+    payload = _escape_user_text(text) if user_input else _clean_markup(text)
+    return Paragraph(payload, style)
+
+
+def _safe_csv_row(row: List[Any]) -> List[Any]:
+    return [sanitize_csv_cell(cell) for cell in row]
+
+
 def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR") -> str:
-    """Generate a clean consolidated CSV representation of the project analysis."""
+    """Generate a clean consolidated CSV representation with formula-injection neutralization."""
     output = io.StringIO()
     writer = csv.writer(output)
+
+    def write_row(r: List[Any]) -> None:
+        writer.writerow(_safe_csv_row(r))
 
     sym = "₹" if currency == "INR" else ("€" if currency == "EUR" else "$")
 
     # 1. Project Overview
     proj = report_data.get("project", {})
-    writer.writerow(["# ProcessCompass Project Evaluation Summary"])
-    writer.writerow(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
-    writer.writerow(["Syllabus Mapping", "VTU 24CS51 Software Engineering & Project Management"])
-    writer.writerow(["Currency", f"{currency} ({sym})"])
-    writer.writerow([])
-    writer.writerow(["--- 1. PROJECT SETUP & CONSTRAINTS (VTU MODULE 3) ---"])
-    writer.writerow(["Project Name", proj.get("name", "N/A")])
-    writer.writerow(["Description", proj.get("description", "N/A")])
-    writer.writerow(["Team Size (Persons)", proj.get("team_size", 0)])
-    writer.writerow(["Duration (Months)", proj.get("duration", 0)])
-    writer.writerow([f"Budget ({currency})", _format_pdf_currency(proj.get("budget", 0), currency=currency)])
-    writer.writerow(["Requirement Stability", proj.get("req_stability", "Medium")])
-    writer.writerow(["Customer Involvement", proj.get("customer_involvement", "Medium")])
-    writer.writerow(["Risk Level", proj.get("risk_level", "Medium")])
-    writer.writerow(["Need for Early Delivery", proj.get("early_delivery", "Medium")])
-    writer.writerow(["Team Experience", proj.get("team_experience", "Medium")])
-    writer.writerow([])
+    write_row(["# ProcessCompass Project Evaluation Summary"])
+    write_row(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+    write_row(["Syllabus Mapping", "VTU 24CS51 Software Engineering & Project Management"])
+    write_row(["Currency", f"{currency} ({sym})"])
+    write_row([])
+    write_row(["[1. PROJECT SETUP & CONSTRAINTS (VTU MODULE 3)]"])
+    write_row(["Project Name", proj.get("name", "N/A")])
+    write_row(["Description", proj.get("description", "N/A")])
+    write_row(["Team Size (Persons)", proj.get("team_size", 0)])
+    write_row(["Duration (Months)", proj.get("duration", 0)])
+    write_row([f"Budget ({currency})", _format_pdf_currency(proj.get("budget", 0), currency=currency)])
+    write_row(["Requirement Stability", proj.get("req_stability", "Medium")])
+    write_row(["Customer Involvement", proj.get("customer_involvement", "Medium")])
+    write_row(["Risk Level", proj.get("risk_level", "Medium")])
+    write_row(["Need for Early Delivery", proj.get("early_delivery", "Medium")])
+    write_row(["Team Experience", proj.get("team_experience", "Medium")])
+    write_row([])
 
     # 2. Process Model Advisor
     advisor = report_data.get("advisor", {})
-    writer.writerow(["--- 2. PROCESS MODEL ADVISOR (VTU MODULE 1) ---"])
-    writer.writerow(["Rank", "Model Name", "Score", "Percentage (%)", "Suitability"])
-    ranked = advisor.get("ranked_models", [])
-    for m in ranked:
-        writer.writerow([
+    write_row(["[2. PROCESS MODEL ADVISOR (VTU MODULE 1)]"])
+    write_row(["Rank", "Model Name", "Score", "Percentage (%)", "Suitability"])
+    for m in advisor.get("ranked_models", []):
+        write_row([
             m.get("rank"),
             m.get("model_name"),
             m.get("score"),
             f"{m.get('percentage')}%",
             "Top Recommendation" if m.get("rank") == 1 else "Alternative",
         ])
-    writer.writerow([])
+    write_row([])
 
     # 3. Agile Lab
     agile = report_data.get("agile", {})
-    writer.writerow(["--- 3. AGILE LAB & SPRINT RELEASE PLAN (VTU MODULE 2) ---"])
-    writer.writerow(["Backlog Story Points", agile.get("total_story_points", "N/A")])
-    writer.writerow(["Team Velocity (Points/Sprint)", agile.get("team_velocity", "N/A")])
-    writer.writerow(["Sprint Length (Weeks)", agile.get("sprint_length_weeks", "N/A")])
-    writer.writerow(["Sprints Needed", agile.get("sprints_needed", "N/A")])
-    writer.writerow(["Total Calendar Days", agile.get("total_calendar_days", "N/A")])
-    writer.writerow(["Projected Release Date", agile.get("finish_date", "N/A")])
-    writer.writerow([])
+    write_row(["[3. AGILE LAB & SPRINT RELEASE PLAN (VTU MODULE 2)]"])
+    write_row(["Backlog Story Points", agile.get("total_story_points", "N/A")])
+    write_row(["Team Velocity (Points/Sprint)", agile.get("team_velocity", "N/A")])
+    write_row(["Sprint Length (Weeks)", agile.get("sprint_length_weeks", "N/A")])
+    write_row(["Sprints Needed", agile.get("sprints_needed", "N/A")])
+    write_row(["Total Calendar Days", agile.get("total_calendar_days", "N/A")])
+    write_row(["Projected Release Date", agile.get("finish_date", "N/A")])
+    write_row([])
 
-    # 4. Effort Estimation (COCOMO, FP, COSMIC, PERT)
+    # 4. Effort Estimation
     cocomo = report_data.get("cocomo", {})
     fp = report_data.get("fp", {})
     cosmic = report_data.get("cosmic", {})
     pert = report_data.get("pert", {})
-    writer.writerow(["--- 4. EFFORT ESTIMATION & SIZING (VTU MODULE 4 & 5) ---"])
-    writer.writerow(["Metric", "Value"])
-    writer.writerow(["COCOMO Mode", cocomo.get("mode", "N/A")])
-    writer.writerow(["Estimated KLOC", cocomo.get("kloc", "N/A")])
-    writer.writerow(["COCOMO Effort (Person-Months)", cocomo.get("effort_pm", "N/A")])
-    writer.writerow(["Nominal Duration (Months)", cocomo.get("duration_months", "N/A")])
-    writer.writerow(["Average Staffing (Persons)", cocomo.get("avg_staff", "N/A")])
-    writer.writerow(["Unadjusted Function Points (UFP)", fp.get("ufp", "N/A")])
-    writer.writerow(["Adjusted Function Points (AFP)", fp.get("afp", "N/A")])
+    write_row(["[4. EFFORT ESTIMATION & SIZING (VTU MODULE 4 & 5)]"])
+    write_row(["Metric", "Value"])
+    write_row(["COCOMO Mode", cocomo.get("mode", "N/A")])
+    write_row(["Estimated KLOC", cocomo.get("kloc", "N/A")])
+    write_row(["COCOMO Effort (Person-Months)", cocomo.get("effort_pm", "N/A")])
+    write_row(["Nominal Duration (Months)", cocomo.get("duration_months", "N/A")])
+    write_row(["Average Staffing (Persons)", cocomo.get("avg_staff", "N/A")])
+    write_row(["Unadjusted Function Points (UFP)", fp.get("ufp", "N/A")])
+    write_row(["Adjusted Function Points (AFP)", fp.get("afp", "N/A")])
     if cosmic:
-        writer.writerow(["COSMIC Function Points (CFP)", cosmic.get("total_cfp", "N/A")])
-        writer.writerow(["COSMIC Effort (Hours)", cosmic.get("total_effort_hours", "N/A")])
-        writer.writerow(["COSMIC Effort (Person-Months)", cosmic.get("total_effort_pm", "N/A")])
+        write_row(["COSMIC Function Points (CFP)", cosmic.get("total_cfp", "N/A")])
+        write_row(["COSMIC Effort (Hours)", cosmic.get("total_effort_hours", "N/A")])
+        write_row(["COSMIC Effort (Person-Months)", cosmic.get("total_effort_pm", "N/A")])
     if pert:
-        writer.writerow(["PERT Expected Effort (Hours)", pert.get("total_expected", "N/A")])
-        writer.writerow(["PERT Combined Std Dev (Hours)", pert.get("combined_sd", "N/A")])
-        writer.writerow(["PERT 90% Range (Hours)", f"{pert.get('confidence_90_range', ('N/A', 'N/A'))}"])
-    writer.writerow([])
+        write_row(["PERT Expected Effort (Hours)", pert.get("total_expected", "N/A")])
+        write_row(["PERT Combined Std Dev (Hours)", pert.get("combined_sd", "N/A")])
+        write_row(["PERT 90% Range (Hours)", f"{pert.get('confidence_90_range', ('N/A', 'N/A'))}"])
+    write_row([])
 
     # 5. Risk Register
     risks = report_data.get("risks", {})
-    writer.writerow(["--- 5. RISK REGISTER & RMMM PLAN (VTU MODULE 4) ---"])
-    writer.writerow(["Total Risks", risks.get("total_risks", 0)])
-    writer.writerow([f"Total Risk Exposure ({sym})", _format_pdf_currency(risks.get("total_exposure", 0.0), currency=currency)])
-    writer.writerow(["Risk ID", "Category", "Description", "Probability", f"Impact Cost ({sym})", f"Exposure ({sym})", "Severity", "Mitigation"])
+    write_row(["[5. RISK REGISTER & RMMM PLAN (VTU MODULE 4)]"])
+    write_row(["Total Risks", risks.get("total_risks", 0)])
+    write_row([f"Total Risk Exposure ({sym})", _format_pdf_currency(risks.get("total_exposure", 0.0), currency=currency)])
+    write_row(["Risk ID", "Category", "Description", "Probability", f"Impact Cost ({sym})", f"Exposure ({sym})", "Severity", "Mitigation"])
     for r in risks.get("ranked_risks", []):
-        writer.writerow([
+        write_row([
             r.get("id"),
             r.get("category"),
             r.get("description"),
@@ -181,293 +245,390 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
             r.get("severity_level"),
             r.get("mitigation"),
         ])
-    writer.writerow([])
+    write_row([])
 
-    # 6. Business Case & Scenario Risk
+    # 6. Business Case
     biz = report_data.get("business_case", {})
     scenario = report_data.get("scenario", {})
     radr = report_data.get("radr", {})
-    writer.writerow(["--- 6. BUSINESS CASE & ECONOMIC FEASIBILITY (VTU MODULE 3) ---"])
-    writer.writerow(["Metric", "Value"])
-    writer.writerow([f"Initial Investment ({sym})", _format_pdf_currency(biz.get("initial_investment", 0), currency=currency)])
-    writer.writerow(["Discount Rate (%)", biz.get("discount_rate_pct", 0)])
-    writer.writerow([f"Net Present Value (NPV) ({sym})", _format_pdf_currency(biz.get("npv", 0), currency=currency)])
-    writer.writerow(["Simple ROI (%)", biz.get("roi_pct", 0)])
-    writer.writerow(["Payback Period (Years)", biz.get("payback_period_years", "N/A")])
-    writer.writerow(["Financial Viability", "VIABLE" if biz.get("is_financially_viable") else "UNVIABLE"])
+    write_row(["[6. BUSINESS CASE & ECONOMIC FEASIBILITY (VTU MODULE 3)]"])
+    write_row(["Metric", "Value"])
+    write_row([f"Initial Investment ({sym})", _format_pdf_currency(biz.get("initial_investment", 0), currency=currency)])
+    write_row(["Discount Rate (%)", biz.get("discount_rate_pct", 0)])
+    write_row([f"Net Present Value (NPV) ({sym})", _format_pdf_currency(biz.get("npv", 0), currency=currency)])
+    write_row(["Simple ROI (%)", biz.get("roi_pct", 0)])
+    write_row(["Payback Period (Years)", biz.get("payback_period_years", "N/A")])
+    write_row(["Financial Viability", "VIABLE" if biz.get("is_financially_viable") else "UNVIABLE"])
     if scenario:
-        writer.writerow([f"Expected NPV (EMV) ({sym})", _format_pdf_currency(scenario.get("expected_npv", 0), currency=currency)])
-        writer.writerow(["Expected ROI (%)", scenario.get("expected_roi_pct", "N/A")])
-        writer.writerow([f"NPV Standard Deviation ({sym})", _format_pdf_currency(scenario.get("npv_standard_deviation", 0), currency=currency)])
+        write_row([f"Expected NPV (EMV) ({sym})", _format_pdf_currency(scenario.get("expected_npv", 0), currency=currency)])
+        write_row(["Expected ROI (%)", scenario.get("expected_roi_pct", "N/A")])
+        write_row([f"NPV Standard Deviation ({sym})", _format_pdf_currency(scenario.get("npv_standard_deviation", 0), currency=currency)])
     if radr:
-        writer.writerow(["RADR Adjusted Rate (%)", radr.get("adjusted_discount_rate_pct", "N/A")])
-        writer.writerow([f"Risk-Adjusted NPV ({sym})", _format_pdf_currency(radr.get("adjusted_npv", 0), currency=currency)])
-    writer.writerow([])
+        write_row(["RADR Adjusted Rate (%)", radr.get("adjusted_discount_rate_pct", "N/A")])
+        write_row([f"Risk-Adjusted NPV ({sym})", _format_pdf_currency(radr.get("adjusted_npv", 0), currency=currency)])
+    write_row([])
 
     # 7. Quality Scorecard
     quality = report_data.get("quality", {})
-    writer.writerow(["--- 7. MCCALL QUALITY SCORECARD (VTU MODULE 5) ---"])
-    writer.writerow(["Overall McCall Quality Index", f"{quality.get('overall_index', 0)} / 5.0"])
-    writer.writerow(["Overall Compliance (%)", f"{quality.get('overall_percentage', 0)}%"])
-    writer.writerow(["Factor", "Category", "Rating (1-5)"])
+    write_row(["[7. MCCALL QUALITY SCORECARD (VTU MODULE 5)]"])
+    write_row(["Overall McCall Quality Index", f"{quality.get('overall_index', 0)} / 5.0"])
+    write_row(["Overall Compliance (%)", f"{quality.get('overall_percentage', 0)}%"])
+    write_row(["Factor", "Category", "Rating (1-5)"])
     for cat_name, c_data in quality.get("categories", {}).items():
-        for factor, score in c_data.get("factors", {}).items():
-            writer.writerow([factor, cat_name, score])
+        factors_dict = c_data.get("factors", c_data.get("factor_scores", {}))
+        for factor, score in factors_dict.items():
+            write_row([factor, cat_name, score])
 
     return output.getvalue()
 
 
 def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR") -> bytes:
-    """Generate a publication-grade, styled PDF summary using ReportLab."""
+    """Generate a publication-grade A4 PDF planning report using ReportLab."""
     pdf_buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         pdf_buffer,
-        pagesize=letter,
-        leftMargin=36,
-        rightMargin=36,
-        topMargin=36,
-        bottomMargin=36,
+        pagesize=A4,
+        leftMargin=20 * mm,
+        rightMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=22 * mm,
     )
 
     styles = getSampleStyleSheet()
-
     title_style = ParagraphStyle(
         "DocTitle",
         parent=styles["Heading1"],
         fontName=FONT_NAME_BOLD,
-        fontSize=18,
-        leading=22,
-        textColor=colors.HexColor("#0D47A1"),
-        spaceAfter=3,
+        fontSize=15.5,
+        leading=20,
+        textColor=colors.HexColor("#1B3B1A"),
+        spaceAfter=2,
     )
     subtitle_style = ParagraphStyle(
         "DocSubtitle",
         parent=styles["Normal"],
         fontName=FONT_NAME,
-        fontSize=9,
-        textColor=colors.HexColor("#546E7A"),
-        spaceAfter=10,
+        fontSize=8,
+        leading=11,
+        textColor=colors.HexColor("#2E5D2C"),
+        spaceAfter=8,
     )
     h2_style = ParagraphStyle(
         "SectionHeading",
         parent=styles["Heading2"],
         fontName=FONT_NAME_BOLD,
-        fontSize=11,
+        fontSize=10.5,
         leading=14,
-        textColor=colors.HexColor("#1565C0"),
+        textColor=colors.HexColor("#2E5D2C"),
         spaceBefore=10,
         spaceAfter=4,
+        keepWithNext=True,
     )
-    body_style = ParagraphStyle(
-        "BodyDark",
+    cell_left = ParagraphStyle(
+        "CellLeft",
         parent=styles["Normal"],
         fontName=FONT_NAME,
         fontSize=8,
         leading=11,
-        textColor=colors.HexColor("#263238"),
+        textColor=colors.HexColor("#1B3B1A"),
+        alignment=TA_LEFT,
     )
+    cell_right = ParagraphStyle(
+        "CellRight",
+        parent=cell_left,
+        alignment=TA_RIGHT,
+    )
+    cell_center = ParagraphStyle(
+        "CellCenter",
+        parent=cell_left,
+        alignment=TA_CENTER,
+    )
+    cell_bold_left = ParagraphStyle(
+        "CellBoldLeft",
+        parent=cell_left,
+        fontName=FONT_NAME_BOLD,
+    )
+    hdr_left = ParagraphStyle(
+        "HdrLeft",
+        parent=cell_left,
+        fontName=FONT_NAME_BOLD,
+        textColor=colors.HexColor("#F3FBE6"),
+    )
+    hdr_right = ParagraphStyle(
+        "HdrRight",
+        parent=hdr_left,
+        alignment=TA_RIGHT,
+    )
+    hdr_center = ParagraphStyle(
+        "HdrCenter",
+        parent=hdr_left,
+        alignment=TA_CENTER,
+    )
+
+    def _table_style(numeric_cols: List[int] | None = None) -> TableStyle:
+        cmds = [
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B3B1A")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F3FBE6")]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C7E9A5")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]
+        if numeric_cols:
+            for col in numeric_cols:
+                cmds.append(("ALIGN", (col, 0), (col, -1), "RIGHT"))
+        return TableStyle(cmds)
 
     sym = RUPEE_CHAR if currency == "INR" else ("€" if currency == "EUR" else "$")
     elements = []
 
-    # Title & Header
-    elements.append(Paragraph("ProcessCompass: Executive Decision-Support Synthesis", title_style))
+    # Single-line Document Title & Header
+    elements.append(_p("ProcessCompass: Project Planning Report", title_style))
     elements.append(
-        Paragraph(
-            f"VTU 24CS51 Software Engineering & Project Management &bull; Author: YUVAN HARSHAJ &bull; Generated: {datetime.now().strftime('%d %b %Y, %H:%M')}",
+        _p(
+            f"VTU 24CS51 Software Engineering & Project Management  |  Author: YUVAN HARSHAJ  |  {datetime.now().strftime('%d %b %Y, %H:%M')}",
             subtitle_style,
         )
     )
-    elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#0D47A1"), spaceAfter=8))
+    elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#2E5D2C"), spaceAfter=8))
 
     proj = report_data.get("project", {})
 
-    # 1. Project Profile (M3)
-    elements.append(Paragraph("1. Project Specification & Scope Constraints (VTU Module 3 - CO3)", h2_style))
+    # 1. Project Specification (Usable A4 width = 480 pt)
+    elements.append(_p("1. Project Specification & Scope Constraints (Module 3)", h2_style))
     proj_table_data = [
         [
-            Paragraph("<b>Project:</b>", body_style),
-            Paragraph(str(proj.get("name", "N/A")), body_style),
-            Paragraph("<b>Budget:</b>", body_style),
-            Paragraph(_format_pdf_currency(proj.get("budget", 0), currency=currency), body_style),
+            _p("Project Name", cell_bold_left),
+            _p(proj.get("name", "N/A"), cell_left, user_input=True),
+            _p("Allocated Budget", cell_bold_left),
+            _p(_format_pdf_currency(proj.get("budget", 0), currency=currency), cell_right),
         ],
         [
-            Paragraph("<b>Team Size:</b>", body_style),
-            Paragraph(f"{proj.get('team_size', 0)} Engineers", body_style),
-            Paragraph("<b>Duration:</b>", body_style),
-            Paragraph(f"{proj.get('duration', 0)} Months", body_style),
+            _p("Team Size", cell_bold_left),
+            _p(f"{proj.get('team_size', 0)} Engineers", cell_right),
+            _p("Target Duration", cell_bold_left),
+            _p(f"{proj.get('duration', 0)} Months", cell_right),
         ],
         [
-            Paragraph("<b>Req Stability:</b>", body_style),
-            Paragraph(str(proj.get("req_stability", "Medium")), body_style),
-            Paragraph("<b>Customer Involv.:</b>", body_style),
-            Paragraph(str(proj.get("customer_involvement", "Medium")), body_style),
+            _p("Requirement Stability", cell_bold_left),
+            _p(proj.get("req_stability", "Medium"), cell_left, user_input=True),
+            _p("Customer Involvement", cell_bold_left),
+            _p(proj.get("customer_involvement", "Medium"), cell_left, user_input=True),
+        ],
+        [
+            _p("Scope Summary", cell_bold_left),
+            _p(proj.get("description", "N/A"), cell_left, user_input=True),
+            _p("Risk / Delivery Need", cell_bold_left),
+            _p(f"{proj.get('risk_level', 'Medium')} Risk / {proj.get('early_delivery', 'Medium')} Early", cell_left, user_input=True),
         ],
     ]
-    t_proj = Table(proj_table_data, colWidths=[90, 180, 90, 180])
+    t_proj = Table(proj_table_data, colWidths=[105, 135, 105, 135])
     t_proj.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F1F5F9")),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CFD8DC")),
-        ("PADDING", (0, 0), (-1, -1), 3),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#F3FBE6")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#F3FBE6")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C7E9A5")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
     elements.append(t_proj)
 
-    # 2. Process Model Advisor (M1)
-    elements.append(Paragraph("2. Process Model Recommendation (VTU Module 1 - CO1)", h2_style))
+    # 2. Process Model Advisor
+    elements.append(_p("2. Process Model Recommendation (Module 1)", h2_style))
     advisor = report_data.get("advisor", {})
     ranked = advisor.get("ranked_models", [])
-
-    model_rows = [["Rank", "Lifecycle Model", "Match %", "Suitability Rationale"]]
+    model_rows = [[
+        _p("Rank", hdr_center),
+        _p("Lifecycle Model", hdr_left),
+        _p("Match %", hdr_right),
+        _p("Suitability Rationale", hdr_left),
+    ]]
     for m in ranked[:4]:
         model_rows.append([
-            str(m.get("rank")),
-            m.get("model_name"),
-            f"{m.get('percentage')}%",
-            Paragraph(m.get("justification", "")[:120] + "...", body_style),
+            _p(f"#{m.get('rank')}", cell_center),
+            _p(m.get("model_name", ""), cell_bold_left),
+            _p(f"{m.get('percentage', 0):.1f}%", cell_right),
+            _p(m.get("justification", ""), cell_left),
         ])
-    t_models = Table(model_rows, colWidths=[35, 120, 65, 320])
-    t_models.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1565C0")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), FONT_NAME_BOLD),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#B0BEC5")),
-        ("PADDING", (0, 0), (-1, -1), 3),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
-    ]))
+    t_models = Table(model_rows, colWidths=[38, 102, 54, 286], repeatRows=1)
+    t_models.setStyle(_table_style(numeric_cols=[2]))
     elements.append(t_models)
 
-    # 3. Agile Lab & Sprint Release (M2)
+    # 3. Agile Lab & Sprint Schedule
     agile = report_data.get("agile", {})
-    elements.append(Paragraph("3. Agile Lab & Sprint Release Schedule (VTU Module 2 - CO2)", h2_style))
+    elements.append(_p("3. Agile Sprint Schedule (Module 2)", h2_style))
     agile_rows = [
-        ["Backlog Story Points", f"{agile.get('total_story_points', 0)} pts", "Sprints Needed", f"{agile.get('sprints_needed', 0)} Sprints"],
-        ["Team Velocity", f"{agile.get('team_velocity', 0)} pts / sprint", "Projected Release", str(agile.get("finish_date", "N/A"))],
+        [_p("Metric", hdr_left), _p("Value", hdr_right), _p("Metric", hdr_left), _p("Value", hdr_right)],
+        [
+            _p("Backlog Story Points", cell_bold_left),
+            _p(f"{agile.get('total_story_points', 0):.0f} pts", cell_right),
+            _p("Sprints Required", cell_bold_left),
+            _p(f"{agile.get('sprints_needed', 0)} sprints", cell_right),
+        ],
+        [
+            _p("Team Velocity", cell_bold_left),
+            _p(f"{agile.get('team_velocity', 0):.0f} pts/sprint", cell_right),
+            _p("Planned Duration", cell_bold_left),
+            _p(f"{agile.get('total_weeks', 0)} wks ({agile.get('finish_date', 'N/A')})", cell_right),
+        ],
     ]
-    t_agile = Table(agile_rows, colWidths=[135, 135, 135, 135])
-    t_agile.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EDE7F6")),
-        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#EDE7F6")),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#D1C4E9")),
-        ("PADDING", (0, 0), (-1, -1), 3),
-        ("FONTNAME", (0, 0), (0, -1), FONT_NAME_BOLD),
-        ("FONTNAME", (2, 0), (2, -1), FONT_NAME_BOLD),
-    ]))
+    t_agile = Table(agile_rows, colWidths=[125, 115, 125, 115], repeatRows=1)
+    t_agile.setStyle(_table_style(numeric_cols=[1, 3]))
     elements.append(t_agile)
 
-    # 4. Effort Estimation (M4 & M5)
-    elements.append(Paragraph("4. Effort Estimation (VTU Module 4 & 5 - CO4)", h2_style))
+    # 4. Effort Estimation & Sizing
+    elements.append(_p("4. Effort Estimation & Sizing Comparison (Module 4 & 5)", h2_style))
     cocomo = report_data.get("cocomo", {})
     fp = report_data.get("fp", {})
     cosmic = report_data.get("cosmic", {})
     pert = report_data.get("pert", {})
+    fp_pm = cocomo.get("effort_pm", 0)  # fallback if precalculated fp_pm missing
+    if "effort_pm" in fp:
+        fp_pm = fp["effort_pm"]
+    pert_hours = float(pert.get("total_expected", 0) or 0)
+    pert_pm = pert_hours / 160.0
 
-    est_data = [
-        ["COCOMO Mode & Size", f"{str(cocomo.get('mode', 'N/A')).title()} ({cocomo.get('kloc', 0):.1f} KLOC)", "COCOMO Effort / Time", f"{cocomo.get('effort_pm', 0):.1f} PM / {cocomo.get('duration_months', 0):.1f} Mos"],
-        ["Function Points (UFP / AFP)", f"{fp.get('ufp', 0):.0f} UFP / {fp.get('afp', 0):.1f} AFP", "COSMIC Size & Effort", f"{cosmic.get('total_cfp', 0)} CFP ({cosmic.get('total_effort_pm', 0):.1f} PM)"],
-        ["PERT Expected Effort", f"{pert.get('total_expected', 0):.1f} Hours", "PERT 90% Confidence", f"{pert.get('confidence_90_range', (0,0))[0]:.0f} – {pert.get('confidence_90_range', (0,0))[1]:.0f} Hrs"],
+    est_rows = [
+        [
+            _p("Estimation Method", hdr_left),
+            _p("Sizing Input", hdr_left),
+            _p("Effort (Person-Months)", hdr_right),
+            _p("Native Effort / Schedule", hdr_right),
+        ],
+        [
+            _p("Basic COCOMO", cell_bold_left),
+            _p(f"{str(cocomo.get('mode', 'N/A')).title()} ({cocomo.get('kloc', 0):.1f} KLOC)", cell_left),
+            _p(f"{cocomo.get('effort_pm', 0):.1f} PM", cell_right),
+            _p(f"{cocomo.get('duration_months', 0):.1f} mos / {cocomo.get('avg_staff', 0):.1f} staff", cell_right),
+        ],
+        [
+            _p("Albrecht Function Points", cell_bold_left),
+            _p(f"{fp.get('ufp', 0):.0f} UFP / {fp.get('afp', 0):.1f} AFP", cell_left),
+            _p(f"{fp_pm:.1f} PM", cell_right),
+            _p(f"{fp.get('afp', 0):.1f} AFP (VAF {fp.get('vaf', 1.0):.2f})", cell_right),
+        ],
+        [
+            _p("COSMIC FFP (ISO 19761)", cell_bold_left),
+            _p(f"{cosmic.get('total_cfp', 0)} CFP", cell_left),
+            _p(f"{cosmic.get('total_effort_pm', 0):.1f} PM", cell_right),
+            _p(f"{cosmic.get('total_effort_hours', 0):,.0f} hrs", cell_right),
+        ],
+        [
+            _p("Bottom-Up PERT", cell_bold_left),
+            _p(f"{pert.get('total_tasks', 0)} WBS tasks", cell_left),
+            _p(f"{pert_pm:.1f} PM", cell_right),
+            _p(f"{pert_hours:,.0f} hrs (90% CI)", cell_right),
+        ],
     ]
-    t_est = Table(est_data, colWidths=[140, 130, 140, 130])
-    t_est.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#ECEFF1")),
-        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#ECEFF1")),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CFD8DC")),
-        ("PADDING", (0, 0), (-1, -1), 3),
-        ("FONTNAME", (0, 0), (0, -1), FONT_NAME_BOLD),
-        ("FONTNAME", (2, 0), (2, -1), FONT_NAME_BOLD),
-    ]))
+    t_est = Table(est_rows, colWidths=[120, 130, 100, 130], repeatRows=1)
+    t_est.setStyle(_table_style(numeric_cols=[2, 3]))
     elements.append(t_est)
 
-    # 5. Risk Register (M4)
-    elements.append(Paragraph("5. Risk Register & Prioritization (VTU Module 4 - CO4)", h2_style))
+    # 5. Risk Register
+    elements.append(_p("5. Risk Register & RMMM Plan (Module 4)", h2_style))
     risks = report_data.get("risks", {})
-    ranked_risks = risks.get("ranked_risks", [])[:3]
-
-    risk_rows = [["ID", "Category", "P", f"Impact ({sym})", f"Exposure ({sym})", "Mitigation Plan"]]
+    ranked_risks = risks.get("ranked_risks", [])
+    risk_rows = [[
+        _p("ID", hdr_center),
+        _p("Category", hdr_left),
+        _p("P", hdr_right),
+        _p(f"Impact ({sym})", hdr_right),
+        _p(f"Exposure ({sym})", hdr_right),
+        _p("Mitigation Action", hdr_left),
+    ]]
     for r in ranked_risks:
         risk_rows.append([
-            r.get("id"),
-            r.get("category"),
-            f"{r.get('probability'):.2f}",
-            _format_pdf_currency(r.get("impact_cost", 0), currency=currency),
-            _format_pdf_currency(r.get("exposure", 0), currency=currency),
-            Paragraph(r.get("mitigation", "")[:80], body_style),
+            _p(r.get("id", ""), cell_center, user_input=True),
+            _p(r.get("category", ""), cell_left, user_input=True),
+            _p(f"{r.get('probability', 0):.2f}", cell_right),
+            _p(_format_pdf_currency(r.get("impact_cost", 0), currency=currency), cell_right),
+            _p(_format_pdf_currency(r.get("exposure", 0), currency=currency), cell_right),
+            _p(r.get("mitigation", ""), cell_left, user_input=True),
         ])
     if not ranked_risks:
-        risk_rows.append(["-", "No risks logged", "-", "-", "-", "-"])
-
-    t_risks = Table(risk_rows, colWidths=[35, 110, 35, 65, 65, 230])
-    t_risks.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#37474F")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), FONT_NAME_BOLD),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#B0BEC5")),
-        ("PADDING", (0, 0), (-1, -1), 3),
-    ]))
+        risk_rows.append([
+            _p("-", cell_center),
+            _p("No risks logged", cell_left),
+            _p("-", cell_right),
+            _p("-", cell_right),
+            _p("-", cell_right),
+            _p("None required", cell_left),
+        ])
+    t_risks = Table(risk_rows, colWidths=[34, 92, 32, 68, 68, 186], repeatRows=1)
+    t_risks.setStyle(_table_style(numeric_cols=[2, 3, 4]))
     elements.append(t_risks)
 
-    # 6. Business Case, Scenario Risk & RADR (M3)
-    elements.append(Paragraph("6. Business Case & Scenario Risk Evaluation (VTU Module 3 - CO3)", h2_style))
+    # 6. Business Case & Scenario Evaluation
+    elements.append(_p("6. Business Case & Scenario Risk Evaluation (Module 3)", h2_style))
     biz = report_data.get("business_case", {})
     scenario = report_data.get("scenario", {})
     radr = report_data.get("radr", {})
-
+    pb = biz.get("payback_period_years")
+    pb_str = f"{pb:.2f} yrs" if pb is not None else "Unrecovered"
     biz_rows = [
-        ["Net Present Value (NPV)", _format_pdf_currency(biz.get('npv', 0), currency=currency), "Expected NPV (EMV)", _format_pdf_currency(scenario.get('expected_npv', 0), currency=currency)],
-        ["Simple ROI / Payback", f"{biz.get('roi_pct', 0):.1f}% / {biz.get('payback_period_years', 'N/A')} yrs", "NPV Standard Deviation", f"±{_format_pdf_currency(scenario.get('npv_standard_deviation', 0), currency=currency)}"],
-        ["Base Hurdle Rate", f"{biz.get('discount_rate_pct', 0)}%", "RADR Adjusted Rate & NPV", f"{radr.get('adjusted_discount_rate_pct', 0):.1f}% ({_format_pdf_currency(radr.get('adjusted_npv', 0), currency=currency)})"],
+        [_p("Metric", hdr_left), _p("Base Case", hdr_right), _p("Metric", hdr_left), _p("Risk-Adjusted", hdr_right)],
+        [
+            _p("Net Present Value (NPV)", cell_bold_left),
+            _p(_format_pdf_currency(biz.get("npv", 0), currency=currency), cell_right),
+            _p("Expected NPV (EMV)", cell_bold_left),
+            _p(_format_pdf_currency(scenario.get("expected_npv", 0), currency=currency), cell_right),
+        ],
+        [
+            _p("Simple ROI", cell_bold_left),
+            _p(f"{biz.get('roi_pct', 0):.1f}%", cell_right),
+            _p("NPV Std Deviation", cell_bold_left),
+            _p(_format_pdf_currency(scenario.get("npv_standard_deviation", 0), currency=currency), cell_right),
+        ],
+        [
+            _p("Payback Period", cell_bold_left),
+            _p(pb_str, cell_right),
+            _p(f"RADR ({radr.get('adjusted_discount_rate_pct', 0):.1f}%)", cell_bold_left),
+            _p(_format_pdf_currency(radr.get("adjusted_npv", 0), currency=currency), cell_right),
+        ],
     ]
-    t_biz = Table(biz_rows, colWidths=[140, 130, 140, 130])
-    t_biz.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#E8F5E9")),
-        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#E8F5E9")),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C8E6C9")),
-        ("PADDING", (0, 0), (-1, -1), 3),
-        ("FONTNAME", (0, 0), (0, -1), FONT_NAME_BOLD),
-        ("FONTNAME", (2, 0), (2, -1), FONT_NAME_BOLD),
-    ]))
+    t_biz = Table(biz_rows, colWidths=[125, 115, 125, 115], repeatRows=1)
+    t_biz.setStyle(_table_style(numeric_cols=[1, 3]))
     elements.append(t_biz)
 
-    # 7. Quality Scorecard (M5)
-    elements.append(Paragraph("7. McCall's Software Quality Scorecard (VTU Module 5 - CO5)", h2_style))
+    # 7. Quality Scorecard
+    elements.append(_p("7. McCall's Software Quality Scorecard (Module 5)", h2_style))
     quality = report_data.get("quality", {})
     mqi_score = quality.get("overall_index", 0.0)
     mqi_pct = quality.get("overall_percentage", 0.0)
-
     cats = quality.get("categories", {})
-    q_rows = [["Quality Pillar", "Pillar Average (1-5)", "Compliance %", "Audit Status"]]
+
+    q_rows = [[
+        _p("Quality Pillar", hdr_left),
+        _p("Average (1-5)", hdr_right),
+        _p("Compliance %", hdr_right),
+        _p("Audit Status", hdr_left),
+    ]]
     for c_name, c_info in cats.items():
+        avg = float(c_info.get("average_score", 0))
+        status_label = "Strong" if avg >= 4.0 else ("Adequate" if avg >= 3.0 else "Needs Improvement")
         q_rows.append([
-            c_name,
-            f"{c_info.get('average_score', 0):.2f} / 5.0",
-            f"{c_info.get('percentage', 0):.1f}%",
-            "Strong" if c_info.get('average_score', 0) >= 4.0 else ("Adequate" if c_info.get('average_score', 0) >= 3.0 else "Needs Work"),
+            _p(c_name, cell_left),
+            _p(f"{avg:.2f} / 5.0", cell_right),
+            _p(f"{c_info.get('percentage', 0):.1f}%", cell_right),
+            _p(status_label, cell_left),
         ])
     q_rows.append([
-        "OVERALL MCCALL QUALITY INDEX",
-        f"{mqi_score:.2f} / 5.0",
-        f"{mqi_pct:.1f}%",
-        quality.get("sqa_verdict", "N/A")[:30],
+        _p("Overall McCall Quality Index", cell_bold_left),
+        _p(f"{mqi_score:.2f} / 5.0", cell_right),
+        _p(f"{mqi_pct:.1f}%", cell_right),
+        _p(quality.get("sqa_verdict", "N/A"), cell_left),
     ])
 
-    t_qual = Table(q_rows, colWidths=[180, 110, 100, 150])
-    t_qual.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), FONT_NAME),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#00695C")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), FONT_NAME_BOLD),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#B2DFDB")),
-        ("PADDING", (0, 0), (-1, -1), 3),
-        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E0F2F1")),
-        ("FONTNAME", (0, -1), (-1, -1), FONT_NAME_BOLD),
-    ]))
+    t_qual = Table(q_rows, colWidths=[142, 80, 86, 172], repeatRows=1)
+    q_style = _table_style(numeric_cols=[1, 2])
+    q_style.add("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#C7E9A5"))
+    t_qual.setStyle(q_style)
     elements.append(t_qual)
 
-    doc.build(elements)
+    doc.build(elements, canvasmaker=_NumberedCanvas)
     pdf_buffer.seek(0)
     return pdf_buffer.getvalue()
