@@ -3,7 +3,7 @@
 import streamlit as st
 import pandas as pd
 from db.database import DatabaseManager
-from ui.components import render_page_header
+from ui.components import render_page_header, render_metric_card
 from ui.format import format_currency, get_currency_symbol
 
 
@@ -27,51 +27,29 @@ def render_project_setup_page():
     if active:
         m_col1, m_col2, m_col3, m_col4 = st.columns(4)
         with m_col1:
-            with st.container(border=True):
-                st.metric("Team size", f"{active.get('team_size', 0)} staff")
+            render_metric_card("Team size", f"{active.get('team_size', 0)} staff", icon="users")
         with m_col2:
-            with st.container(border=True):
-                st.metric("Duration", f"{active.get('duration', 0)} months")
+            render_metric_card("Duration", f"{active.get('duration', 0)} months", icon="clock")
         with m_col3:
-            with st.container(border=True):
-                st.metric("Budget", format_currency(active.get("budget", 0), compact=True))
+            render_metric_card("Budget", format_currency(active.get("budget", 0), compact=True), icon="wallet")
         with m_col4:
-            with st.container(border=True):
-                st.metric("Requirement stability", str(active.get("req_stability", "Medium")))
+            render_metric_card("Requirement stability", str(active.get("req_stability", "Medium")), icon="sliders")
 
-    st.markdown("## Benchmark projects")
-    df_samples = pd.DataFrame([
-        {
-            "ID": p["id"],
-            "Project name": p["name"],
-            "Team size": f"{p.get('team_size', 0)} staff",
-            "Duration": f"{p.get('duration', 0)} mos",
-            "Budget": format_currency(p.get("budget", 0), compact=True),
-            "Stability": p.get("req_stability", "Medium"),
-            "Risk": p.get("risk_level", "Medium"),
-        }
-        for p in all_projects
-    ])
-    st.dataframe(df_samples, use_container_width=True, hide_index=True)
+    with st.expander("Sample projects and database defaults"):
+        df_samples = pd.DataFrame([
+            {
+                "ID": p["id"],
+                "Project name": p["name"],
+                "Team size": f"{p.get('team_size', 0)} staff",
+                "Duration": f"{p.get('duration', 0)} mos",
+                "Budget": format_currency(p.get("budget", 0), compact=True),
+                "Stability": p.get("req_stability", "Medium"),
+                "Risk": p.get("risk_level", "Medium"),
+            }
+            for p in all_projects
+        ])
+        st.dataframe(df_samples, width="stretch", hide_index=True)
 
-    col_bench_act, col_reset = st.columns([3, 1])
-    with col_bench_act:
-        bench_map = {p["id"]: p["name"] for p in all_projects}
-        sel_bench_id = st.selectbox(
-            "Load benchmark",
-            options=list(bench_map.keys()),
-            format_func=lambda x: bench_map.get(x, str(x)),
-            index=list(bench_map.keys()).index(active.get("id")) if active and active.get("id") in bench_map else 0,
-            key="sel_bench_preload",
-            label_visibility="collapsed",
-        )
-        if sel_bench_id != (active.get("id") if active else None):
-            if st.button("Activate selected project"):
-                st.session_state.current_project_id = sel_bench_id
-                st.session_state.current_project = db.get_project_by_id(sel_bench_id)
-                st.rerun()
-
-    with col_reset:
         if st.button("Reset defaults", help="Reset database to 3 VTU benchmark projects"):
             db.reset_to_defaults()
             all_projects = db.list_projects()
@@ -140,9 +118,9 @@ def render_project_setup_page():
         btn_save, btn_del = st.columns([3, 1])
         with btn_save:
             # Single primary button on page
-            save_clicked = st.form_submit_button("Save changes", type="primary", use_container_width=True)
+            save_clicked = st.form_submit_button("Save changes", type="primary", width="stretch")
         with btn_del:
-            delete_clicked = st.form_submit_button("Delete project", use_container_width=True)
+            delete_clicked = st.form_submit_button("Delete project", width="stretch")
 
         if save_clicked:
             active["name"] = p_name.strip()

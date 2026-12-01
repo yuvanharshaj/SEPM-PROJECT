@@ -1,9 +1,21 @@
 [theme]
-primaryColor = "#1d4ed8"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f8fafc"
-textColor = "#0f172a"
 font = "sans serif"
+baseRadius = "16px"
+buttonRadius = "999px"
+
+[theme.light]
+primaryColor = "#2E5D2C"
+backgroundColor = "#F3FBE6"
+secondaryBackgroundColor = "#E6F4D3"
+textColor = "#1B3B1A"
+borderColor = "#C7E9A5"
+
+[theme.dark]
+primaryColor = "#8FCF6A"
+backgroundColor = "#0C1D0B"
+secondaryBackgroundColor = "#142B13"
+textColor = "#F3FBE6"
+borderColor = "#2E5D2C"
 
 [client]
 toolbarMode = "minimal"
