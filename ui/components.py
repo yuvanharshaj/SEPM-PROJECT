@@ -1,11 +1,10 @@
 """Shared UI components, Lucide-style inline SVG icons, state management, and page headers."""
 
 import html
-from typing import Optional
+from typing import Optional, List, Dict, Any
 import streamlit as st
 from db.database import DatabaseManager
 from ui.theme import inject_theme
-from ui.format import format_currency, get_currency_symbol, get_active_currency
 
 
 LUCIDE_SVGS = {
@@ -27,7 +26,7 @@ LUCIDE_SVGS = {
 
 
 def get_icon_tile_html(icon: str = "activity") -> str:
-    """Return a decorative Lucide-style inline SVG wrapped inside a round glass tile."""
+    """Return a decorative Lucide-style inline SVG wrapped inside a round green tile."""
     paths = LUCIDE_SVGS.get(icon, LUCIDE_SVGS["activity"])
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" '
@@ -49,6 +48,112 @@ def render_metric_card(
     with st.container(border=True):
         st.markdown(get_icon_tile_html(icon), unsafe_allow_html=True)
         st.metric(label=label, value=value, delta=delta, delta_color=delta_color, help=help)
+
+
+def render_score_ring(
+    score: float,
+    max_score: float = 5.0,
+    title: str = "Overall McCall Quality Index",
+    subtitle: str = "",
+) -> None:
+    """Render an inline SVG circular progress gauge animating from 0 to score."""
+    pct = max(0.0, min(100.0, (score / max_score) * 100.0 if max_score > 0 else 0.0))
+    radius = 50.0
+    circumference = 2.0 * 3.14159265 * radius  # ~314.16
+    dash_offset = circumference * (1.0 - (pct / 100.0))
+
+    if pct < 60.0:
+        ring_stroke = "#B7791F"
+    else:
+        ring_stroke = "var(--pc-ring-color)"
+
+    html_block = (
+        '<div class="pc-ring-wrap">'
+        '<svg width="116" height="116" viewBox="0 0 120 120" role="img" '
+        f'aria-label="{html.escape(title)}: {score:.2f} out of {max_score:.1f} ({pct:.0f}%)">'
+        '<circle cx="60" cy="60" r="50" fill="none" stroke="var(--pc-bar-track)" stroke-width="10"/>'
+        f'<circle class="pc-ring-progress" cx="60" cy="60" r="50" fill="none" stroke="{ring_stroke}" '
+        'stroke-width="10" stroke-linecap="round" '
+        f'stroke-dasharray="{circumference:.2f}" stroke-dashoffset="{dash_offset:.2f}" '
+        'transform="rotate(-90 60 60)"/>'
+        f'<text x="60" y="58" text-anchor="middle" fill="var(--pc-text)" '
+        'font-family="Inter, sans-serif" font-size="20" font-weight="600">'
+        f'{pct:.0f}%</text>'
+        f'<text x="60" y="76" text-anchor="middle" fill="var(--pc-muted)" '
+        'font-family="Inter, sans-serif" font-size="11" font-weight="500">'
+        f'{score:.2f} / {max_score:.1f}</text>'
+        '</svg>'
+        '<div class="pc-ring-meta">'
+        f'<div class="pc-ring-title">{html.escape(title)}</div>'
+        f'<div class="pc-ring-score pc-tabular">{score:.2f} / {max_score:.1f} ({pct:.1f}%)</div>'
+        f'<div class="pc-ring-sub">{html.escape(subtitle)}</div>'
+        '</div>'
+        '</div>'
+    )
+    st.markdown(html_block, unsafe_allow_html=True)
+
+
+def render_ranking_bars(items: List[Dict[str, Any]], max_items: int = 3) -> None:
+    """Render concise animated horizontal green ranking bars inside a container."""
+    rows_html = []
+    for item in items[:max_items]:
+        name = html.escape(str(item.get("name", "")))
+        pct = max(0.0, min(100.0, float(item.get("percentage", 0.0))))
+        rows_html.append(
+            '<div class="pc-rank-row">'
+            f'<div class="pc-rank-meta"><span>{name}</span><span class="pc-tabular">{pct:.1f}%</span></div>'
+            '<div class="pc-bar-track">'
+            f'<div class="pc-bar-fill" style="width: {pct:.1f}%;"></div>'
+            '</div>'
+            '</div>'
+        )
+    st.markdown("".join(rows_html), unsafe_allow_html=True)
+
+
+def render_wrapped_table(
+    headers: List[str],
+    rows: List[List[Dict[str, Any]]],
+) -> None:
+    """Render an accessible, responsive HTML-escaped table with wrapped prose and right-aligned numbers."""
+    th_cells = []
+    for idx, h in enumerate(headers):
+        cls = ' class="num"' if any(r[idx].get("numeric") for r in rows[:1]) else ""
+        th_cells.append(f"<th{cls}>{html.escape(h)}</th>")
+
+    body_rows = []
+    for row in rows:
+        tds = []
+        for cell in row:
+            val = html.escape(str(cell.get("text", "")))
+            badge = cell.get("badge")
+            classes = []
+            if cell.get("numeric"):
+                classes.append("num")
+            if cell.get("nowrap"):
+                classes.append("nowrap")
+            cls = f' class="{" ".join(classes)}"' if classes else ""
+            if badge:
+                b_cls = {
+                    "Critical": "pc-badge pc-badge-critical",
+                    "High": "pc-badge pc-badge-medium",
+                    "Medium": "pc-badge pc-badge-medium",
+                    "Low": "pc-badge pc-badge-low",
+                }.get(badge, "pc-badge pc-badge-low")
+                content = f'<span class="{b_cls}">{val}</span>'
+            else:
+                content = val
+            tds.append(f"<td{cls}>{content}</td>")
+        body_rows.append("<tr>" + "".join(tds) + "</tr>")
+
+    table_html = (
+        '<div class="pc-table-wrap">'
+        '<table class="pc-table">'
+        f'<thead><tr>{"".join(th_cells)}</tr></thead>'
+        f'<tbody>{"".join(body_rows)}</tbody>'
+        '</table>'
+        '</div>'
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
 
 
 def init_app_state():
@@ -85,7 +190,15 @@ def reload_current_project():
 def render_page_header(title: str, caption: str):
     """Render sentence-case page header with compact right-aligned glass popover controls."""
     init_app_state()
-    inject_theme()
+
+    prev_page = st.session_state.get("_active_page_name")
+    animate_enter = prev_page != title
+    if animate_enter:
+        st.session_state._active_page_name = title
+        st.session_state._nav_seq = int(st.session_state.get("_nav_seq", 0)) + 1
+    nav_seq = int(st.session_state.get("_nav_seq", 1))
+
+    inject_theme(animate_enter=animate_enter, nav_seq=nav_seq)
 
     db: DatabaseManager = st.session_state.db
     projects = db.list_projects()
