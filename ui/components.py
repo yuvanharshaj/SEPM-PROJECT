@@ -4,6 +4,8 @@ import html
 from typing import Optional, List, Dict, Any
 import streamlit as st
 from db.database import DatabaseManager
+from security.limits import RateLimitExceededError, QuotaExceededError
+from security.validation import ensure_workspace_token, validate_workspace_token, ValidationError
 from ui.theme import inject_theme
 
 
@@ -156,28 +158,70 @@ def render_wrapped_table(
     st.markdown(table_html, unsafe_allow_html=True)
 
 
+def get_active_workspace_token() -> str:
+    """Retrieve or generate and persist the visitor's URL capability workspace token."""
+    raw_ws = None
+    try:
+        qp_val = st.query_params.get("ws")
+        if isinstance(qp_val, list):
+            qp_val = qp_val[0] if qp_val else None
+        raw_ws = validate_workspace_token(qp_val)
+    except (RuntimeError, AttributeError, KeyError):
+        raw_ws = None
+
+    if raw_ws is None:
+        raw_ws = validate_workspace_token(st.session_state.get("_workspace_token"))
+    if raw_ws is None:
+        raw_ws = ensure_workspace_token(None)
+
+    st.session_state._workspace_token = raw_ws
+    try:
+        if st.query_params.get("ws") != raw_ws:
+            st.query_params["ws"] = raw_ws
+    except (RuntimeError, AttributeError):
+        pass
+    return raw_ws
+
+
 def init_app_state():
-    """Initialize database and default session state variables."""
+    """Initialize workspace-scoped database and default session state variables."""
     if "currency" not in st.session_state:
         st.session_state.currency = "INR"
 
-    if "db" not in st.session_state:
-        st.session_state.db = DatabaseManager()
+    ws_token = get_active_workspace_token()
+    db: Optional[DatabaseManager] = st.session_state.get("db")
+    if db is None or getattr(db, "workspace_id", None) != ws_token:
+        db = DatabaseManager(workspace_id=ws_token)
+        st.session_state.db = db
 
-    db: DatabaseManager = st.session_state.db
     projects = db.list_projects()
 
     if "current_project_id" not in st.session_state or not st.session_state.current_project_id:
-        if projects:
-            st.session_state.current_project_id = projects[0]["id"]
-        else:
-            st.session_state.current_project_id = None
+        st.session_state.current_project_id = projects[0]["id"] if projects else None
 
-    if "current_project" not in st.session_state or not st.session_state.current_project:
-        if st.session_state.current_project_id:
-            st.session_state.current_project = db.get_project_by_id(st.session_state.current_project_id)
-        else:
-            st.session_state.current_project = None
+    active_id = st.session_state.get("current_project_id")
+    active = db.get_project_by_id(active_id) if active_id else None
+    if active is None and projects:
+        active_id = projects[0]["id"]
+        st.session_state.current_project_id = active_id
+        active = db.get_project_by_id(active_id)
+    st.session_state.current_project = active
+
+
+def save_active_project(data: Dict[str, Any]) -> bool:
+    """Validate, persist (or copy-on-edit) active project cleanly with friendly error reporting."""
+    db: DatabaseManager = st.session_state.db
+    try:
+        saved_id = db.save_complete_project(data)
+        st.session_state.current_project_id = saved_id
+        st.session_state.current_project = db.get_project_by_id(saved_id)
+        return True
+    except (ValidationError, RateLimitExceededError, QuotaExceededError, PermissionError) as exc:
+        st.error(str(exc))
+        return False
+    except Exception:
+        st.error("Unable to save changes. Please verify your inputs and try again.")
+        return False
 
 
 def reload_current_project():

@@ -3,7 +3,8 @@
 import streamlit as st
 import pandas as pd
 from db.database import DatabaseManager
-from ui.components import render_page_header, render_metric_card
+from security.limits import RateLimitExceededError
+from ui.components import render_page_header, render_metric_card, save_active_project
 from ui.format import format_currency, get_currency_symbol
 
 
@@ -50,12 +51,15 @@ def render_project_setup_page():
         ])
         st.dataframe(df_samples, width="stretch", hide_index=True)
 
-        if st.button("Reset defaults", help="Reset database to 3 VTU benchmark projects"):
-            db.reset_to_defaults()
-            all_projects = db.list_projects()
-            st.session_state.current_project_id = all_projects[0]["id"]
-            st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
-            st.rerun()
+        if st.button("Reset defaults", help="Reset active workspace to the 3 VTU benchmark templates"):
+            try:
+                db.reset_to_defaults()
+                all_projects = db.list_projects()
+                st.session_state.current_project_id = all_projects[0]["id"]
+                st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
+                st.rerun()
+            except RateLimitExceededError as exc:
+                st.error(str(exc))
 
     if not active:
         st.info("No active project loaded. Select or create a project above.")
@@ -134,20 +138,26 @@ def render_project_setup_page():
             active["early_delivery"] = p_early
             active["team_experience"] = p_exp
 
-            db.save_complete_project(active)
-            st.session_state.current_project = db.get_project_by_id(active["id"])
-            st.success("Project configuration updated.")
-            st.rerun()
+            if save_active_project(active):
+                st.success("Project configuration updated.")
+                st.rerun()
 
         if delete_clicked:
-            if len(all_projects) <= 1:
+            if active.get("is_template"):
+                st.info("Shared benchmark templates are read-only; edit and save to create your own editable workspace copy.")
+            elif len(all_projects) <= 1:
                 st.error("Cannot delete the only remaining project.")
             else:
-                db.delete_project(active["id"])
-                all_projects = db.list_projects()
-                st.session_state.current_project_id = all_projects[0]["id"]
-                st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
-                st.rerun()
+                try:
+                    if db.delete_project(active["id"]):
+                        all_projects = db.list_projects()
+                        st.session_state.current_project_id = all_projects[0]["id"]
+                        st.session_state.current_project = db.get_project_by_id(all_projects[0]["id"])
+                        st.rerun()
+                    else:
+                        st.error("Project could not be deleted from the active workspace.")
+                except RateLimitExceededError as exc:
+                    st.error(str(exc))
 
     # Create new project in secondary expander
     with st.expander("Create new project"):
@@ -194,7 +204,5 @@ def render_project_setup_page():
                             "Reusability": 3.5, "Interoperability": 3.5,
                         },
                     }
-                    new_id = db.save_complete_project(new_data)
-                    st.session_state.current_project_id = new_id
-                    st.session_state.current_project = db.get_project_by_id(new_id)
-                    st.rerun()
+                    if save_active_project(new_data):
+                        st.rerun()
