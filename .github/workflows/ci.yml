@@ -30,10 +30,10 @@ jobs:
           pip install pip-audit bandit
 
       - name: Run unit, UI smoke, and security regression tests
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v
 
       - name: Audit Python dependencies for known CVEs
-        run: pip-audit -r requirements.txt
+        run: python -m pip_audit -r requirements.txt
 
       - name: Run static security analysis with Bandit
-        run: bandit -r core db security sample_data ui app.py -ll
+        run: python -m bandit -r core db security sample_data ui app.py -ll
