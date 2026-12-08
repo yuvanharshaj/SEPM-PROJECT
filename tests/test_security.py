@@ -176,7 +176,18 @@ def test_csv_formula_injection_and_filename_slugification():
         assert neutralized.startswith("'"), f"Failed to neutralize {payload!r}"
 
     assert sanitize_csv_cell(12345.0) == 12345.0
+    assert sanitize_csv_cell(-4500.0) == -4500.0
     assert sanitize_csv_cell("Safe text") == "Safe text"
+    for literal_neg in ["-50000", "-12.50", "-₹50,000", "-$1,234.50", "-€900", "-15.5%"]:
+        assert sanitize_csv_cell(literal_neg) == literal_neg, f"Corrupted literal negative value {literal_neg!r}"
+
+    # Verify generated CSV preserves negative NPV cleanly without formula corruption
+    neg_proj = deepcopy(SAMPLE_PROJECTS[0])
+    neg_proj["business_case"]["initial_investment"] = 90000000.0
+    neg_proj["business_case"]["annual_benefits"] = [100000.0] * 5
+    neg_csv = generate_consolidated_csv(_build_bundle(neg_proj), currency="INR")
+    assert "'-₹" not in neg_csv
+    assert "-₹" in neg_csv
 
     proj = deepcopy(SAMPLE_PROJECTS[0])
     proj["name"] = "=HYPERLINK(\"http://evil.example\",\"Click\")"
