@@ -1,21 +1,21 @@
 [theme]
 font = "sans serif"
-baseRadius = "16px"
-buttonRadius = "999px"
+baseRadius = "14px"
+buttonRadius = "14px"
 
 [theme.light]
 primaryColor = "#2E5D2C"
 backgroundColor = "#F3FBE6"
-secondaryBackgroundColor = "#E6F4D3"
+secondaryBackgroundColor = "#FFFFFF"
 textColor = "#1B3B1A"
-borderColor = "#C7E9A5"
+borderColor = "#5B8F43"
 
 [theme.dark]
-primaryColor = "#8FCF6A"
-backgroundColor = "#0C1D0B"
-secondaryBackgroundColor = "#142B13"
+primaryColor = "#2E5D2C"
+backgroundColor = "#102410"
+secondaryBackgroundColor = "#1B3B1A"
 textColor = "#F3FBE6"
-borderColor = "#2E5D2C"
+borderColor = "#5B8F43"
 
 [client]
 toolbarMode = "minimal"
