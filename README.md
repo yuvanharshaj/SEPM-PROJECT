@@ -5,10 +5,10 @@
 ### Decision-Support Tool for Software Process Model Selection, Sizing, Risk, Business Case, and Quality Management
 
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-2E5D2C?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![pytest](https://img.shields.io/badge/pytest-Passing%20(73%2F73)-5B8F43?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-0F766E?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![pytest](https://img.shields.io/badge/pytest-Passing%20(86%2F86)-0D9488?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Curriculum](https://img.shields.io/badge/VTU%20Syllabus-24CS51%20SEPM-1B3B1A.svg)](https://vtu.ac.in/)
+[![Curriculum](https://img.shields.io/badge/Curriculum-24CS51%20SEPM-0F766E.svg)](#24cs51-syllabus-mapping)
 
 </div>
 
@@ -19,7 +19,7 @@
 - [Overview](#overview)
 - [Key Features](#key-features)
 - [Private Workspaces & Security](#private-workspaces--security)
-- [VTU 24CS51 Syllabus Mapping](#vtu-24cs51-syllabus-mapping)
+- [24CS51 Syllabus Mapping](#24cs51-syllabus-mapping)
 - [System Architecture](#system-architecture)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
@@ -37,7 +37,7 @@
 
 ## Overview
 
-**ProcessCompass** is an end-to-end, decision-support software engineering management application built for the **VTU 5th Semester Computer Science & Engineering syllabus (24CS51: Software Engineering & Project Management)**.
+**ProcessCompass** is an end-to-end, decision-support software engineering management application built for the **5th Semester Computer Science & Engineering syllabus (24CS51: Software Engineering & Project Management)**.
 
 Software project failures frequently originate from premature process model selection, unrealistic parametric effort estimation, unquantified risk exposures, or misaligned capital budgeting. **ProcessCompass** bridges classical software engineering literature with modern agile practices. Given high-level project parameters and environmental drivers, it automatically:
 - Synthesizes lifecycle suitability across predictive, iterative, and agile models.
@@ -48,14 +48,14 @@ Software project failures frequently originate from premature process model sele
 - Benchmarks quality posture across **McCall's 11-factor software quality model**.
 - Compiles consolidated executive summaries downloadable in **PDF** and **CSV** formats.
 
-The interface uses a guided **7-step workflow** (`st.navigation(position="hidden")` paired with an interactive numbered step bar) on a bright solid sage-green palette in light mode and forest-green surfaces in dark mode. Every step puts plain-language summary answers first, hides optional advanced controls under expandable sections (`More options`), supports a **"Show academic details"** switch in `"Project and settings"` for VTU Module/CO tags and formulas, uses tabular numerals and INR (`₹`) / USD (`$`) / EUR (`€`) formatting, honors `prefers-reduced-motion`, and responds cleanly from `320px` mobile screens to `2560px` desktop monitors.
+The interface uses a guided **7-step workflow** (`st.navigation(position="hidden")` paired with an interactive numbered step bar) on a calm teal palette in light mode (`#F6F8F7` page, `#FFFFFF` cards, `#0F766E` accents) and dark-teal surfaces in dark mode (`#0D1719` page, `#132326` cards, `#2DD4BF` accents). Every step puts plain-language summary answers first, hides optional advanced controls under expandable sections (`More options`), supports a compact top-right **Settings** gear icon (switch projects, switch currency, or toggle **"Show academic details"** for 24CS51 Module/CO tags and formulas), provides calm placeholders and safe blank-field handling on every input, uses tabular numerals and INR (`₹`) / USD (`$`) / EUR (`€`) formatting, honors `prefers-reduced-motion`, and responds cleanly from `320px` mobile screens to `2560px` desktop monitors.
 
 ---
 
 ## Key Features
 
 0. **Start here (`home`)**:
-   - Friendly launch screen explaining the 7-step flow with a single **Start planning** action and three clickable sample project cards (**College ERP System**, **Mobile Banking App**, **Embedded IoT Medical Device**).
+   - Friendly launch screen explaining the 7-step flow with **Start planning**, **Start a new blank project** (empty inputs displaying calm placeholders), and three clickable sample project cards (**College ERP System**, **Mobile Banking App**, **Embedded IoT Medical Device**).
 1. **Step 1 — About your project (Setup)**:
    - Isolated SQLite workspaces (`?ws=`) and read-only shared sample templates (copy-on-edit).
    - Main inputs for project name, team size, duration, budget (`INR ₹`, `USD $`, `EUR €`), and plan stability; full driver options, custom project creation, and reset controls under `More options`.
@@ -88,9 +88,9 @@ Full threat model details, platform notes, and the 20-point security audit table
 
 ---
 
-## VTU 24CS51 Syllabus Mapping
+## 24CS51 Syllabus Mapping
 
-| App Page / Tab | VTU 24CS51 Module | Syllabus Topic Covered | Course Outcome |
+| App Page / Tab | 24CS51 Module | Syllabus Topic Covered | Course Outcome |
 | :--- | :--- | :--- | :--- |
 | **Setup** | **Module 3** | Project Context, Stakeholders, Objectives & Scope Constraints | **CO3** |
 | **Process** | **Module 1** | Generic & Prescriptive Process Models (Waterfall, Incremental, Spiral), Unified Process (UP) | **CO1** |
@@ -136,7 +136,7 @@ flowchart TD
     subgraph Storage_Layer["Data & Persistence Layer"]
         DB[(SQLite 3 Database<br/>process_compass.db)]
         DBMgr["db/database.py<br/>(DatabaseManager CRUD)"]
-        Samples["sample_data/samples.py<br/>(3 VTU Reference Benchmarks)"]
+        Samples["sample_data/samples.py<br/>(3 Reference Benchmarks)"]
         DBMgr --> DB
         Samples --> DBMgr
     end
@@ -210,13 +210,13 @@ SEPM-PROJECT/
 │   ├── limits.py                  # Per-workspace rate limits, project/risk quotas & 30-day TTL
 │   └── validation.py              # Strict payload bounds, workspace tokens, CSV & filename sanitizers
 │
-├── sample_data/                   # Curated VTU benchmark reference projects
+├── sample_data/                   # Curated benchmark reference projects
 │   ├── __init__.py
 │   └── samples.py                 # College ERP, Mobile Banking App, Embedded IoT Medical Device
 │
 ├── ui/                            # Streamlit presentation views & guided flow controllers
 │   ├── __init__.py
-│   ├── theme.py                   # Solid light/dark green design tokens, CSS motion & Plotly theme
+│   ├── theme.py                   # Calm teal light/dark design tokens, CSS motion & Plotly theme
 │   ├── icons.py                   # 10 unified duotone inline SVG icons (24px grid) + checkmarks
 │   ├── flow.py                    # 7-step registry, plain-language copy & answer card summaries
 │   ├── components.py              # Header popover, step bar, answer cards, wrapped tables & state
@@ -289,8 +289,8 @@ chmod +x run.sh
 
 ## How to Use (Guided 7-Step Walkthrough)
 
-1. **Start here**: Open the app and click **Start planning**, or pick one of the three ready-made examples (**College ERP System**, **Mobile Banking App**, **Embedded IoT Medical Device**).
-2. **Header Settings (`Project and settings`)**: Open the top-right menu anytime to switch projects, switch currency (`INR ₹`, `USD $`, `EUR €`), copy your private workspace link (`?ws=...`), or toggle **Show academic details** to display VTU Module/CO chips and underlying equations.
+1. **Start here**: Open the app and click **Start planning** to continue an active project, **Start a new blank project** to type from scratch using placeholders, or pick one of the three ready-made examples (**College ERP System**, **Mobile Banking App**, **Embedded IoT Medical Device**).
+2. **Header Settings (top-right gear icon)**: Open the compact gear popover anytime to switch projects, switch currency (`INR ₹`, `USD $`, `EUR €`), copy your private workspace link (`?ws=...`), or toggle **Show academic details** to display 24CS51 Module/CO chips and underlying equations. You can also switch between light and dark mode automatically with your OS setting or via Streamlit's top-right `⋮` -> **Settings** -> **Theme** menu.
 3. **Walk Steps 1 through 7**: Adjust the main controls at the top of each page (or expand **More options** for advanced sizing, 5-year projections, and McCall revision/transition ratings), read the plain-language **Answer card** first, and move forward with the bottom **Next** button (or jump directly via the top step bar).
 4. **Step 8 — Get your report**: Download the A4 **PDF report** or sanitized **CSV spreadsheet** containing the integrated synthesis across every module.
 
@@ -412,7 +412,7 @@ r_{\text{adjusted}} = r_{\text{base}} + r_{\text{premium}}, \quad \text{NPV}_{\t
 
 ## Automated Test Suite
 
-The test suite validates every calculation formula, guided workflow helper, database rule, security boundary, and Streamlit page across **73 automated tests**:
+The test suite validates every calculation formula, guided workflow helper, WCAG contrast pair, database rule, security boundary, and Streamlit page across **86 automated tests**:
 
 ```bash
 python -m pytest tests/ -v
@@ -432,7 +432,8 @@ python -m pytest tests/ -v
 - `test_flow.py`: Guided 7-step ordering, Back/Next navigation targets, duotone SVG icon set, and plain-language answer generators.
 - `test_report.py`: Automated ReportLab A4 PDF compilation and CSV formatting.
 - `test_security.py`: SQLi literal storage, XSS escaping, CSV formula neutralization (preserving negative values), workspace isolation, 30-day TTL cleanup, idempotent migration, rate limits, quotas, and strict input bounds.
-- `test_ui_smoke.py`: Streamlit `AppTest` verifying Home and all 8 steps across all 3 samples and an empty workspace without exceptions.
+- `test_contrast.py`: Automated WCAG 2.1 AA contrast ratio checks across light and dark calm teal tokens (`>=4.5:1` text & placeholders, `>=3.0:1` UI controls & focus rings).
+- `test_ui_smoke.py`: Streamlit `AppTest` verifying Home and all 8 steps across all 3 samples, empty workspaces, non-empty widget placeholders, blank drafts, cleared-input safety, consistent financial labels, and zero exceptions.
 
 ---
 
@@ -485,7 +486,7 @@ python -m pytest tests/ -v
 
 ### Dark Mode
 
-*High-contrast dark green surfaces (`#102410` page, `#1B3B1A` cards) across every step.*
+*High-contrast dark teal surfaces (`#0D1719` page, `#132326` cards, `#2DD4BF` accent) across every step.*
 ![Dark Mode Quality View](docs/screenshots/dark_quality_scorecard.png)
 
 ---
