@@ -46,16 +46,29 @@ def render_home_page() -> None:
             unsafe_allow_html=True,
         )
 
-        # Single primary button on page
-        if st.button(
-            "Start planning",
-            icon=":material/play_arrow:",
-            type="primary",
-            width="stretch",
-            key="home_start_planning",
-        ):
-            st.session_state.completed_steps = set()
-            switch_to_step(STEP_BY_NUM[1].slug)
+        col_go, col_new = st.columns([1.3, 1])
+        with col_go:
+            if st.button(
+                "Start planning",
+                icon=":material/play_arrow:",
+                type="primary",
+                width="stretch",
+                key="home_start_planning",
+            ):
+                st.session_state._blank_draft = False
+                st.session_state.completed_steps = set()
+                switch_to_step(STEP_BY_NUM[1].slug)
+        with col_new:
+            if st.button(
+                "Start a new blank project",
+                icon=":material/add:",
+                type="secondary",
+                width="stretch",
+                key="home_start_blank",
+            ):
+                st.session_state._blank_draft = True
+                st.session_state.completed_steps = set()
+                switch_to_step(STEP_BY_NUM[1].slug)
 
     st.markdown("## Try an example")
     st.caption("Pick a sample project to prefill every step with realistic numbers. Your edits stay private to your workspace link.")
@@ -98,6 +111,7 @@ def render_home_page() -> None:
                     width="stretch",
                     key=f"home_example_{idx}",
                 ):
+                    st.session_state._blank_draft = False
                     if proj_row:
                         st.session_state.current_project_id = proj_row["id"]
                         st.session_state.current_project = db.get_project_by_id(proj_row["id"])
@@ -108,8 +122,8 @@ def render_home_page() -> None:
     render_help_popover(
         explanation="ProcessCompass walks you through seven short decisions and builds one complete summary report at the end.",
         bullets=[
-            "Every example pre-fills realistic project numbers so you never start from a blank screen.",
+            "Every example pre-fills realistic project numbers, or choose Start a new blank project for empty fields.",
             "Editing a sample creates your own private copy without changing the shared template.",
-            "Open Project and settings in the top right anytime to switch currency or turn on VTU academic syllabus details.",
+            "Open Settings (the gear icon in the top right) anytime to switch currency or turn on 24CS51 academic details.",
         ],
     )

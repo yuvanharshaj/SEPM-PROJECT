@@ -107,6 +107,14 @@ def is_academic_mode() -> bool:
     return bool(st.session_state.get("show_academic_details", False))
 
 
+def seed_widget_value(key: str, default_value: Any, version_tag: Any = None) -> None:
+    """Seed session state for a clearable widget once per version_tag without resetting user clears."""
+    marker_key = f"_seed_{key}"
+    if key not in st.session_state or (version_tag is not None and st.session_state.get(marker_key) != version_tag):
+        st.session_state[key] = default_value
+        st.session_state[marker_key] = version_tag
+
+
 def mark_step_completed(step_num: int) -> None:
     """Record step completion and mark it for checkmark draw animation on next view."""
     if step_num < 1:
@@ -398,7 +406,7 @@ def render_wrapped_table(
 
 
 def render_header_row(current_slug: str) -> StepInfo:
-    """Render the brand left wordmark + single right 'Project and settings' popover."""
+    """Render the brand left wordmark + compact top-right Settings gear popover."""
     init_app_state()
     step = get_step_by_slug(current_slug)
 
@@ -420,12 +428,15 @@ def render_header_row(current_slug: str) -> StepInfo:
 
     db: DatabaseManager = st.session_state.db
     projects = db.list_projects()
-    active = st.session_state.get("current_project") or (projects[0] if projects else {})
-    active_name = str(active.get("name", "New project"))
+    if st.session_state.get("_blank_draft") and current_slug == "about-project":
+        active_name = "New project draft"
+    else:
+        active = st.session_state.get("current_project") or (projects[0] if projects else {})
+        active_name = str(active.get("name", "New project"))
     curr = st.session_state.get("currency", "INR")
     ws_token = get_active_workspace_token()
 
-    col_brand, col_ctrl = st.columns([2.6, 1.4], vertical_alignment="center")
+    col_brand, col_ctrl = st.columns([5.0, 1.0], vertical_alignment="center")
     with col_brand:
         logo_tile = get_icon_tile_html("compass", tile_size=40, icon_size=22, alt="ProcessCompass")
         st.markdown(
@@ -440,7 +451,8 @@ def render_header_row(current_slug: str) -> StepInfo:
         )
 
     with col_ctrl:
-        with st.popover("Project and settings", icon=":material/settings:", width="stretch"):
+        st.markdown('<span class="pc-settings-pop-marker" aria-hidden="true"></span>', unsafe_allow_html=True)
+        with st.popover("Settings", icon=":material/settings:", help="Settings"):
             st.markdown("**Project you are planning**")
             proj_dict = {p["id"]: p["name"] for p in projects}
             curr_id = st.session_state.get("current_project_id")
@@ -456,10 +468,12 @@ def render_header_row(current_slug: str) -> StepInfo:
                     "Active project",
                     options=list(proj_dict.keys()),
                     format_func=lambda x: proj_dict.get(x, str(x)),
+                    placeholder="Choose an active project",
                     key=proj_key,
                 )
-                if selected_id != st.session_state.get("current_project_id"):
+                if selected_id is not None and selected_id != st.session_state.get("current_project_id"):
                     st.session_state[sync_proj_key] = selected_id
+                    st.session_state._blank_draft = False
                     st.session_state.current_project_id = selected_id
                     st.session_state.current_project = db.get_project_by_id(selected_id)
                     st.rerun()
@@ -476,9 +490,10 @@ def render_header_row(current_slug: str) -> StepInfo:
                 "Currency display",
                 options=currencies,
                 format_func=lambda c: curr_labels.get(c, c),
+                placeholder="Choose a currency",
                 key=curr_key,
             )
-            if selected_curr != st.session_state.get("currency"):
+            if selected_curr is not None and selected_curr != st.session_state.get("currency"):
                 st.session_state[sync_curr_key] = selected_curr
                 st.session_state.currency = selected_curr
                 st.rerun()
@@ -493,7 +508,7 @@ def render_header_row(current_slug: str) -> StepInfo:
             acad_val = st.toggle(
                 "Show academic details",
                 key=acad_key,
-                help="Turn on to see VTU 24CS51 syllabus modules, CO tags, and technical formulas.",
+                help="Turn on to see 24CS51 syllabus modules, CO tags, and technical formulas.",
             )
             if acad_val != acad_state:
                 st.session_state[sync_acad_key] = acad_val
