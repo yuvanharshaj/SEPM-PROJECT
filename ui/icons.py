@@ -3,7 +3,7 @@
 import html
 from typing import Optional
 
-# Exactly 10 domain icons: 24x24 viewBox, 1.75px stroke, duotone #C7E9A5 fill + #2E5D2C stroke
+# Exactly 10 domain icons: 24x24 viewBox, 1.75px stroke, duotone CSS tokens (--pc-svg-fill + --pc-svg-stroke)
 DUOTONE_ICONS = {
     "compass": (
         '<circle cx="12" cy="12" r="9.5" fill="var(--pc-svg-fill)" stroke="var(--pc-svg-stroke)"/>'

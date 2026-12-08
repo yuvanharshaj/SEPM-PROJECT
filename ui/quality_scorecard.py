@@ -140,9 +140,9 @@ def render_quality_scorecard_page() -> None:
     categories_closed = categories + [categories[0]]
     values_closed = values + [values[0]]
 
-    line_color = PALETTE["green_400"] if is_dark else PALETTE["green_800"]
-    fill_rgba = "rgba(143, 207, 106, 0.22)" if is_dark else "rgba(46, 93, 44, 0.16)"
-    grid_rgba = "rgba(199, 233, 165, 0.24)" if is_dark else "rgba(27, 59, 26, 0.18)"
+    line_color = PALETTE["dark_primary"] if is_dark else PALETTE["teal_800"]
+    fill_rgba = "rgba(45, 212, 191, 0.22)" if is_dark else "rgba(15, 118, 110, 0.16)"
+    grid_rgba = "rgba(230, 242, 240, 0.22)" if is_dark else "rgba(18, 39, 43, 0.18)"
 
     fig_radar = go.Figure()
     fig_radar.add_trace(go.Scatterpolar(
@@ -157,7 +157,7 @@ def render_quality_scorecard_page() -> None:
     fig_radar.add_trace(go.Scatterpolar(
         r=baseline_closed,
         theta=categories_closed,
-        line=dict(color=PALETTE["green_600"], width=1.8, dash="dot"),
+        line=dict(color=PALETTE["dark_primary_hover"] if is_dark else PALETTE["teal_600"], width=1.8, dash="dot"),
         name="Recommended target (4.0)",
     ))
     fig_radar.update_layout(

@@ -4,18 +4,18 @@ baseRadius = "14px"
 buttonRadius = "14px"
 
 [theme.light]
-primaryColor = "#2E5D2C"
-backgroundColor = "#F3FBE6"
+primaryColor = "#0F766E"
+backgroundColor = "#F6F8F7"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#1B3B1A"
-borderColor = "#5B8F43"
+textColor = "#12272B"
+borderColor = "#768E93"
 
 [theme.dark]
-primaryColor = "#2E5D2C"
-backgroundColor = "#102410"
-secondaryBackgroundColor = "#1B3B1A"
-textColor = "#F3FBE6"
-borderColor = "#5B8F43"
+primaryColor = "#2DD4BF"
+backgroundColor = "#0D1719"
+secondaryBackgroundColor = "#132326"
+textColor = "#E6F2F0"
+borderColor = "#567B7E"
 
 [client]
 toolbarMode = "minimal"

@@ -1,4 +1,4 @@
-"""Solid bright green design system, light/dark accessibility tokens, CSS motion, and Plotly theming."""
+"""Calm teal design system, light/dark accessibility tokens, CSS motion, and Plotly theming."""
 
 from typing import Optional
 import streamlit as st
@@ -6,22 +6,35 @@ import plotly.graph_objects as go
 
 
 PALETTE = {
-    "green_950": "#1B3B1A",
-    "green_800": "#2E5D2C",
-    "green_hover": "#26502A",
-    "green_600": "#5B8F43",
-    "green_400": "#8FCF6A",
-    "green_200": "#C7E9A5",
-    "green_100": "#DDEFC7",
-    "green_75": "#E9F7D4",
-    "green_50": "#F3FBE6",
-    "muted_light": "#4A6B47",
-    "dark_page": "#102410",
-    "dark_card": "#1B3B1A",
-    "dark_answer": "#234922",
-    "dark_border": "#5B8F43",
-    "amber": "#B7791F",
-    "red": "#B3392F",
+    "teal_950": "#12272B",
+    "teal_800": "#0F766E",
+    "teal_hover": "#115E59",
+    "teal_600": "#0D9488",
+    "teal_400": "#14B8A6",
+    "teal_200": "#99F6E4",
+    "teal_100": "#DDE5E3",
+    "teal_75": "#E3F4F1",
+    "teal_50": "#F6F8F7",
+    "muted_light": "#4B6166",
+    "placeholder_light": "#556D73",
+    "control_border_light": "#768E93",
+    "dark_page": "#0D1719",
+    "dark_card": "#132326",
+    "dark_answer": "#163034",
+    "dark_border": "#243B3E",
+    "dark_control_border": "#567B7E",
+    "dark_text": "#E6F2F0",
+    "dark_muted": "#9FB8B5",
+    "dark_placeholder": "#8AA8A4",
+    "dark_primary": "#2DD4BF",
+    "dark_primary_hover": "#5EEAD4",
+    "dark_primary_text": "#062622",
+    "ok": "#15803D",
+    "amber": "#B45309",
+    "red": "#B42318",
+    "ok_dark": "#4ADE80",
+    "amber_dark": "#FBBF24",
+    "red_dark": "#F87171",
 }
 
 
@@ -42,177 +55,177 @@ BASE_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-    --green-950: #1B3B1A;
-    --green-800: #2E5D2C;
-    --green-hover: #26502A;
-    --green-600: #5B8F43;
-    --green-400: #8FCF6A;
-    --green-200: #C7E9A5;
-    --green-50: #F3FBE6;
-
-    --pc-page-bg: #F3FBE6;
+    --pc-page-bg: #F6F8F7;
     --pc-card-bg: #FFFFFF;
-    --pc-card-border: #DDEFC7;
-    --pc-control-border: #5B8F43;
-    --pc-card-shadow: 0 2px 8px rgba(27, 59, 26, 0.08);
-    --pc-card-hover-shadow: 0 6px 16px rgba(27, 59, 26, 0.14);
-    --pc-answer-bg: #E9F7D4;
-    --pc-answer-border: #8FCF6A;
-    --pc-text: #1B3B1A;
-    --pc-muted: #4A6B47;
-    --pc-primary: #2E5D2C;
-    --pc-primary-hover: #26502A;
-    --pc-primary-text: #F3FBE6;
+    --pc-card-border: #DDE5E3;
+    --pc-control-border: #768E93;
+    --pc-card-shadow: 0 2px 8px rgba(18, 39, 43, 0.06);
+    --pc-card-hover-shadow: 0 6px 16px rgba(18, 39, 43, 0.12);
+    --pc-answer-bg: #E3F4F1;
+    --pc-answer-border: #0D9488;
+    --pc-text: #12272B;
+    --pc-muted: #4B6166;
+    --pc-placeholder: #556D73;
+    --pc-primary: #0F766E;
+    --pc-primary-hover: #115E59;
+    --pc-primary-text: #FFFFFF;
     --pc-sec-bg: #FFFFFF;
-    --pc-sec-hover: #E9F7D4;
+    --pc-sec-hover: #E3F4F1;
     --pc-input-bg: #FFFFFF;
-    --pc-tile-bg: #E9F7D4;
-    --pc-tile-border: #8FCF6A;
-    --pc-svg-fill: #C7E9A5;
-    --pc-svg-highlight: #8FCF6A;
-    --pc-svg-stroke: #2E5D2C;
-    --pc-focus-ring: #8FCF6A;
-    --pc-focus-border: #2E5D2C;
-    --pc-track-bg: #DDEFC7;
-    --pc-track-fill: #2E5D2C;
-    --pc-ring-color: #2E5D2C;
-    --pc-divider: #DDEFC7;
-    --pc-table-hdr-bg: #1B3B1A;
-    --pc-table-hdr-fg: #F3FBE6;
-    --pc-table-stripe: #F3FBE6;
-    --pc-badge-ok-bg: #E9F7D4;
-    --pc-badge-ok-border: #5B8F43;
+    --pc-tile-bg: #E3F4F1;
+    --pc-tile-border: #0D9488;
+    --pc-svg-fill: #E3F4F1;
+    --pc-svg-highlight: #14B8A6;
+    --pc-svg-stroke: #0F766E;
+    --pc-focus-ring: #0F766E;
+    --pc-focus-border: #115E59;
+    --pc-track-bg: #DDE5E3;
+    --pc-track-fill: #0F766E;
+    --pc-ring-color: #0F766E;
+    --pc-divider: #DDE5E3;
+    --pc-table-hdr-bg: #0F766E;
+    --pc-table-hdr-fg: #FFFFFF;
+    --pc-table-stripe: #F6F8F7;
+    --pc-badge-ok-bg: #E3F4F1;
+    --pc-badge-ok-border: #15803D;
     --pc-badge-warn-bg: #FEF6E6;
-    --pc-badge-warn-border: #B7791F;
+    --pc-badge-warn-border: #B45309;
     --pc-badge-danger-bg: #FDECEB;
-    --pc-badge-danger-border: #B3392F;
-    --pc-chip-bg: #C7E9A5;
+    --pc-badge-danger-border: #B42318;
+    --pc-chip-bg: #E3F4F1;
+    --pc-gear-hover-bg: #E3F4F1;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --pc-page-bg: #102410;
-        --pc-card-bg: #1B3B1A;
-        --pc-card-border: #356633;
-        --pc-control-border: #5B8F43;
-        --pc-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-        --pc-card-hover-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
-        --pc-answer-bg: #234922;
-        --pc-answer-border: #8FCF6A;
-        --pc-text: #F3FBE6;
-        --pc-muted: #C7E9A5;
-        --pc-primary: #2E5D2C;
-        --pc-primary-hover: #3B7338;
-        --pc-primary-text: #F3FBE6;
-        --pc-sec-bg: #1B3B1A;
-        --pc-sec-hover: #26502A;
-        --pc-input-bg: #142C13;
-        --pc-tile-bg: #234922;
-        --pc-tile-border: #5B8F43;
-        --pc-svg-fill: #2E5D2C;
-        --pc-svg-highlight: #5B8F43;
-        --pc-svg-stroke: #C7E9A5;
-        --pc-focus-ring: #8FCF6A;
-        --pc-focus-border: #C7E9A5;
-        --pc-track-bg: #26502A;
-        --pc-track-fill: #8FCF6A;
-        --pc-ring-color: #8FCF6A;
-        --pc-divider: #356633;
-        --pc-table-hdr-bg: #102410;
-        --pc-table-hdr-fg: #F3FBE6;
-        --pc-table-stripe: #142C13;
-        --pc-badge-ok-bg: #234922;
-        --pc-badge-ok-border: #8FCF6A;
-        --pc-badge-warn-bg: #4A3512;
-        --pc-badge-warn-border: #B7791F;
-        --pc-badge-danger-bg: #5C1F1A;
-        --pc-badge-danger-border: #B3392F;
-        --pc-chip-bg: #26502A;
+        --pc-page-bg: #0D1719;
+        --pc-card-bg: #132326;
+        --pc-card-border: #243B3E;
+        --pc-control-border: #567B7E;
+        --pc-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.30);
+        --pc-card-hover-shadow: 0 6px 16px rgba(0, 0, 0, 0.44);
+        --pc-answer-bg: #163034;
+        --pc-answer-border: #2DD4BF;
+        --pc-text: #E6F2F0;
+        --pc-muted: #9FB8B5;
+        --pc-placeholder: #8AA8A4;
+        --pc-primary: #2DD4BF;
+        --pc-primary-hover: #5EEAD4;
+        --pc-primary-text: #062622;
+        --pc-sec-bg: #132326;
+        --pc-sec-hover: #163034;
+        --pc-input-bg: #0F1C1E;
+        --pc-tile-bg: #163034;
+        --pc-tile-border: #2DD4BF;
+        --pc-svg-fill: #163034;
+        --pc-svg-highlight: #14B8A6;
+        --pc-svg-stroke: #2DD4BF;
+        --pc-focus-ring: #5EEAD4;
+        --pc-focus-border: #2DD4BF;
+        --pc-track-bg: #243B3E;
+        --pc-track-fill: #2DD4BF;
+        --pc-ring-color: #2DD4BF;
+        --pc-divider: #243B3E;
+        --pc-table-hdr-bg: #163034;
+        --pc-table-hdr-fg: #E6F2F0;
+        --pc-table-stripe: #0F1C1E;
+        --pc-badge-ok-bg: #163034;
+        --pc-badge-ok-border: #4ADE80;
+        --pc-badge-warn-bg: #362912;
+        --pc-badge-warn-border: #FBBF24;
+        --pc-badge-danger-bg: #3D1818;
+        --pc-badge-danger-border: #F87171;
+        --pc-chip-bg: #163034;
+        --pc-gear-hover-bg: #163034;
     }
 }
 """
 
 THEME_OVERRIDE_LIGHT = """
 :root {
-    --pc-page-bg: #F3FBE6;
+    --pc-page-bg: #F6F8F7;
     --pc-card-bg: #FFFFFF;
-    --pc-card-border: #DDEFC7;
-    --pc-control-border: #5B8F43;
-    --pc-card-shadow: 0 2px 8px rgba(27, 59, 26, 0.08);
-    --pc-card-hover-shadow: 0 6px 16px rgba(27, 59, 26, 0.14);
-    --pc-answer-bg: #E9F7D4;
-    --pc-answer-border: #8FCF6A;
-    --pc-text: #1B3B1A;
-    --pc-muted: #4A6B47;
-    --pc-primary: #2E5D2C;
-    --pc-primary-hover: #26502A;
-    --pc-primary-text: #F3FBE6;
+    --pc-card-border: #DDE5E3;
+    --pc-control-border: #768E93;
+    --pc-card-shadow: 0 2px 8px rgba(18, 39, 43, 0.06);
+    --pc-card-hover-shadow: 0 6px 16px rgba(18, 39, 43, 0.12);
+    --pc-answer-bg: #E3F4F1;
+    --pc-answer-border: #0D9488;
+    --pc-text: #12272B;
+    --pc-muted: #4B6166;
+    --pc-placeholder: #556D73;
+    --pc-primary: #0F766E;
+    --pc-primary-hover: #115E59;
+    --pc-primary-text: #FFFFFF;
     --pc-sec-bg: #FFFFFF;
-    --pc-sec-hover: #E9F7D4;
+    --pc-sec-hover: #E3F4F1;
     --pc-input-bg: #FFFFFF;
-    --pc-tile-bg: #E9F7D4;
-    --pc-tile-border: #8FCF6A;
-    --pc-svg-fill: #C7E9A5;
-    --pc-svg-highlight: #8FCF6A;
-    --pc-svg-stroke: #2E5D2C;
-    --pc-focus-ring: #8FCF6A;
-    --pc-focus-border: #2E5D2C;
-    --pc-track-bg: #DDEFC7;
-    --pc-track-fill: #2E5D2C;
-    --pc-ring-color: #2E5D2C;
-    --pc-divider: #DDEFC7;
-    --pc-table-hdr-bg: #1B3B1A;
-    --pc-table-hdr-fg: #F3FBE6;
-    --pc-table-stripe: #F3FBE6;
-    --pc-badge-ok-bg: #E9F7D4;
-    --pc-badge-ok-border: #5B8F43;
+    --pc-tile-bg: #E3F4F1;
+    --pc-tile-border: #0D9488;
+    --pc-svg-fill: #E3F4F1;
+    --pc-svg-highlight: #14B8A6;
+    --pc-svg-stroke: #0F766E;
+    --pc-focus-ring: #0F766E;
+    --pc-focus-border: #115E59;
+    --pc-track-bg: #DDE5E3;
+    --pc-track-fill: #0F766E;
+    --pc-ring-color: #0F766E;
+    --pc-divider: #DDE5E3;
+    --pc-table-hdr-bg: #0F766E;
+    --pc-table-hdr-fg: #FFFFFF;
+    --pc-table-stripe: #F6F8F7;
+    --pc-badge-ok-bg: #E3F4F1;
+    --pc-badge-ok-border: #15803D;
     --pc-badge-warn-bg: #FEF6E6;
-    --pc-badge-warn-border: #B7791F;
+    --pc-badge-warn-border: #B45309;
     --pc-badge-danger-bg: #FDECEB;
-    --pc-badge-danger-border: #B3392F;
-    --pc-chip-bg: #C7E9A5;
+    --pc-badge-danger-border: #B42318;
+    --pc-chip-bg: #E3F4F1;
+    --pc-gear-hover-bg: #E3F4F1;
 }
 """
 
 THEME_OVERRIDE_DARK = """
 :root {
-    --pc-page-bg: #102410;
-    --pc-card-bg: #1B3B1A;
-    --pc-card-border: #356633;
-    --pc-control-border: #5B8F43;
-    --pc-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-    --pc-card-hover-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
-    --pc-answer-bg: #234922;
-    --pc-answer-border: #8FCF6A;
-    --pc-text: #F3FBE6;
-    --pc-muted: #C7E9A5;
-    --pc-primary: #2E5D2C;
-    --pc-primary-hover: #3B7338;
-    --pc-primary-text: #F3FBE6;
-    --pc-sec-bg: #1B3B1A;
-    --pc-sec-hover: #26502A;
-    --pc-input-bg: #142C13;
-    --pc-tile-bg: #234922;
-    --pc-tile-border: #5B8F43;
-    --pc-svg-fill: #2E5D2C;
-    --pc-svg-highlight: #5B8F43;
-    --pc-svg-stroke: #C7E9A5;
-    --pc-focus-ring: #8FCF6A;
-    --pc-focus-border: #C7E9A5;
-    --pc-track-bg: #26502A;
-    --pc-track-fill: #8FCF6A;
-    --pc-ring-color: #8FCF6A;
-    --pc-divider: #356633;
-    --pc-table-hdr-bg: #102410;
-    --pc-table-hdr-fg: #F3FBE6;
-    --pc-table-stripe: #142C13;
-    --pc-badge-ok-bg: #234922;
-    --pc-badge-ok-border: #8FCF6A;
-    --pc-badge-warn-bg: #4A3512;
-    --pc-badge-warn-border: #B7791F;
-    --pc-badge-danger-bg: #5C1F1A;
-    --pc-badge-danger-border: #B3392F;
-    --pc-chip-bg: #26502A;
+    --pc-page-bg: #0D1719;
+    --pc-card-bg: #132326;
+    --pc-card-border: #243B3E;
+    --pc-control-border: #567B7E;
+    --pc-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.30);
+    --pc-card-hover-shadow: 0 6px 16px rgba(0, 0, 0, 0.44);
+    --pc-answer-bg: #163034;
+    --pc-answer-border: #2DD4BF;
+    --pc-text: #E6F2F0;
+    --pc-muted: #9FB8B5;
+    --pc-placeholder: #8AA8A4;
+    --pc-primary: #2DD4BF;
+    --pc-primary-hover: #5EEAD4;
+    --pc-primary-text: #062622;
+    --pc-sec-bg: #132326;
+    --pc-sec-hover: #163034;
+    --pc-input-bg: #0F1C1E;
+    --pc-tile-bg: #163034;
+    --pc-tile-border: #2DD4BF;
+    --pc-svg-fill: #163034;
+    --pc-svg-highlight: #14B8A6;
+    --pc-svg-stroke: #2DD4BF;
+    --pc-focus-ring: #5EEAD4;
+    --pc-focus-border: #2DD4BF;
+    --pc-track-bg: #243B3E;
+    --pc-track-fill: #2DD4BF;
+    --pc-ring-color: #2DD4BF;
+    --pc-divider: #243B3E;
+    --pc-table-hdr-bg: #163034;
+    --pc-table-hdr-fg: #E6F2F0;
+    --pc-table-stripe: #0F1C1E;
+    --pc-badge-ok-bg: #163034;
+    --pc-badge-ok-border: #4ADE80;
+    --pc-badge-warn-bg: #362912;
+    --pc-badge-warn-border: #FBBF24;
+    --pc-badge-danger-bg: #3D1818;
+    --pc-badge-danger-border: #F87171;
+    --pc-chip-bg: #163034;
+    --pc-gear-hover-bg: #163034;
 }
 """
 
@@ -532,11 +545,16 @@ h3 {
 }
 
 [data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] > div,
 [data-testid="stMetricLabel"] p {
     font-size: 0.9rem !important;
     font-weight: 500 !important;
     color: var(--pc-muted) !important;
     line-height: 1.35 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: break-word !important;
 }
 
 [data-testid="stMetricValue"],
@@ -552,8 +570,13 @@ h3 {
     overflow-wrap: break-word !important;
 }
 
-[data-testid="stMetricDelta"] {
+[data-testid="stMetricDelta"],
+[data-testid="stMetricDelta"] > div,
+[data-testid="stMetricDelta"] * {
     font-size: 0.9rem !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
 }
 
 /* Buttons (>=52px tall, 14px radius, crisp hover & pressed feedback) */
@@ -634,11 +657,98 @@ button[data-testid="stBaseButton-secondaryFormSubmit"]:active,
     transform: scale(0.97) !important;
 }
 
-/* Inputs & Selects (>=48px tall, 14px radius, visible labels) */
+/* Compact Header & Icon-only Top-Right Settings Gear */
+[data-testid="stHorizontalBlock"]:has(.pc-settings-pop-marker) {
+    align-items: center !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.pc-settings-pop-marker) > [data-testid="stColumn"]:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 44px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+}
+
+[data-testid="stElementContainer"]:has(.pc-settings-pop-marker) {
+    position: absolute !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"] {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    border: 1.5px solid transparent !important;
+    color: var(--pc-text) !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"]:hover {
+    background: var(--pc-gear-hover-bg) !important;
+    border-color: var(--pc-control-border) !important;
+    color: var(--pc-text) !important;
+    transform: none !important;
+    box-shadow: var(--pc-card-shadow) !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"]:active {
+    transform: scale(0.96) !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"] [data-testid="stMarkdownContainer"] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"] > div > div[aria-hidden="true"] {
+    display: none !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"] > div {
+    gap: 0 !important;
+    justify-content: center !important;
+}
+
+[data-testid="stColumn"]:has(.pc-settings-pop-marker) [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] {
+    font-size: 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    line-height: 20px !important;
+    margin: 0 !important;
+}
+
+/* Inputs & Selects (>=48px tall, 14px radius, visible labels & high-contrast placeholders) */
 [data-testid="stTextInput"] input,
 [data-testid="stNumberInput"] input,
 [data-testid="stDateInput"] input,
-[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+[data-testid="stSelectbox"] [role="group"],
+[data-testid="stMultiSelect"] div[data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [role="group"] {
     min-height: 48px !important;
     border-radius: 14px !important;
     border-color: var(--pc-control-border) !important;
@@ -647,12 +757,51 @@ button[data-testid="stBaseButton-secondaryFormSubmit"]:active,
     font-size: 1rem !important;
 }
 
+[data-testid="stSelectbox"] [role="group"] input,
+[data-testid="stMultiSelect"] [role="group"] input {
+    color: var(--pc-text) !important;
+}
+
 [data-testid="stTextArea"] textarea {
     border-radius: 14px !important;
     border-color: var(--pc-control-border) !important;
     background-color: var(--pc-input-bg) !important;
     color: var(--pc-text) !important;
     font-size: 1rem !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--pc-placeholder) !important;
+    font-style: normal !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSelectbox"] [data-baseweb="select"] [aria-selected="false"],
+[data-testid="stSelectbox"] [data-baseweb="select"] input::placeholder,
+[data-testid="stSelectbox"] [role="combobox"]::placeholder,
+[data-testid="stMultiSelect"] [data-baseweb="select"] input::placeholder,
+[data-testid="stMultiSelect"] [role="combobox"]::placeholder {
+    color: var(--pc-placeholder) !important;
+    font-style: normal !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSelectbox"] [data-baseweb="select"] div[class*="placeholder"],
+[data-testid="stMultiSelect"] [data-baseweb="select"] div[class*="placeholder"] {
+    color: var(--pc-placeholder) !important;
+    font-style: normal !important;
+    opacity: 1 !important;
+}
+
+[data-baseweb="menu"],
+[data-baseweb="menu"] [role="listbox"],
+[data-baseweb="popover"] [role="listbox"],
+.react-aria-Popover[data-rac],
+.react-aria-Popover [role="listbox"] {
+    background-color: var(--pc-card-bg) !important;
+    color: var(--pc-text) !important;
+    border-color: var(--pc-control-border) !important;
 }
 
 [data-testid="stWidgetLabel"] label,
@@ -976,11 +1125,11 @@ select:focus-visible,
     h2 {
         font-size: 1.2rem !important;
     }
-    [data-testid="stHorizontalBlock"]:not(:has([data-testid="stMetric"])):not(:has(.pc-step-btn-marker)) {
+    [data-testid="stHorizontalBlock"]:not(:has([data-testid="stMetric"])):not(:has(.pc-step-btn-marker)):not(:has(.pc-settings-pop-marker)) {
         flex-direction: column !important;
         gap: 0.75rem !important;
     }
-    [data-testid="stHorizontalBlock"]:not(:has([data-testid="stMetric"])):not(:has(.pc-step-btn-marker)) > [data-testid="stColumn"] {
+    [data-testid="stHorizontalBlock"]:not(:has([data-testid="stMetric"])):not(:has(.pc-step-btn-marker)):not(:has(.pc-settings-pop-marker)) > [data-testid="stColumn"] {
         width: 100% !important;
         min-width: 100% !important;
     }
@@ -1204,11 +1353,11 @@ def inject_theme(
 
 
 def apply_plotly_theme(fig: go.Figure, height: int = 360) -> go.Figure:
-    """Apply clean green Plotly theme with >=14px labels, horizontal legend, and 400ms transitions."""
+    """Apply calm teal Plotly theme with >=14px labels, horizontal legend, and 400ms transitions."""
     is_dark = get_theme_mode() == "dark"
-    text_color = PALETTE["green_50"] if is_dark else PALETTE["green_950"]
-    grid_color = "rgba(199, 233, 165, 0.20)" if is_dark else "rgba(27, 59, 26, 0.12)"
-    line_color = "rgba(199, 233, 165, 0.35)" if is_dark else "rgba(27, 59, 26, 0.25)"
+    text_color = PALETTE["dark_text"] if is_dark else PALETTE["teal_950"]
+    grid_color = "rgba(230, 242, 240, 0.16)" if is_dark else "rgba(18, 39, 43, 0.12)"
+    line_color = "rgba(230, 242, 240, 0.30)" if is_dark else "rgba(18, 39, 43, 0.25)"
 
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
@@ -1217,11 +1366,11 @@ def apply_plotly_theme(fig: go.Figure, height: int = 360) -> go.Figure:
         font=dict(family="'Inter', system-ui, -apple-system, sans-serif", size=14, color=text_color),
         title_font=dict(size=16, color=text_color),
         colorway=[
-            PALETTE["green_400"] if is_dark else PALETTE["green_800"],
-            PALETTE["green_600"],
-            PALETTE["green_200"] if is_dark else PALETTE["green_400"],
-            PALETTE["amber"],
-            PALETTE["red"],
+            PALETTE["dark_primary"] if is_dark else PALETTE["teal_800"],
+            PALETTE["dark_primary_hover"] if is_dark else PALETTE["teal_600"],
+            PALETTE["teal_400"] if is_dark else PALETTE["teal_hover"],
+            PALETTE["amber_dark"] if is_dark else PALETTE["amber"],
+            PALETTE["red_dark"] if is_dark else PALETTE["red"],
         ],
         margin=dict(l=24, r=28, t=44, b=64),
         showlegend=True,

@@ -46,8 +46,14 @@ def render_model_advisor_page() -> None:
         "What matters most to your team right now?",
         options=list(FOCUS_PRESETS.keys()),
         index=0,
+        placeholder="Choose what matters most",
         key=f"method_focus_{pid}",
     )
+
+    if focus_choice is None:
+        st.info("Choose what matters most to your team above to see matching methods.")
+        render_step_footer("pick-method")
+        return
 
     preset_overrides = FOCUS_PRESETS[focus_choice]
     custom_weights = {}
@@ -64,6 +70,7 @@ def render_model_advisor_page() -> None:
                 max_value=4.0,
                 value=default_val,
                 step=0.5,
+                help=f"Set importance weighting (0.5 = minor factor, 4.0 = critical factor) for {name.lower()}.",
                 key=f"weight_{pid}_{crit}_{focus_choice[:8]}",
             )
 
@@ -108,8 +115,11 @@ def render_model_advisor_page() -> None:
 
     is_dark = get_theme_mode() == "dark"
     bar_colors = [
-        (PALETTE["green_400"] if is_dark else PALETTE["green_800"]) if m.rank == 1
-        else (PALETTE["green_600"] if m.rank <= 3 else (PALETTE["green_200"] if not is_dark else PALETTE["green_800"]))
+        (PALETTE["dark_primary"] if is_dark else PALETTE["teal_800"]) if m.rank == 1
+        else (
+            PALETTE["dark_primary_hover"] if is_dark else PALETTE["teal_600"]
+        ) if m.rank <= 3
+        else (PALETTE["teal_200"] if not is_dark else PALETTE["teal_400"])
         for m in result.ranked_models
     ]
 
