@@ -1,7 +1,7 @@
 """Business Case, Cost-Benefit Analysis & Economic Feasibility.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 3:
+    24CS51 Software Engineering & Project Management - Module 3:
     Project Evaluation, Economic Feasibility, Cost-Benefit Analysis,
     Cash Flow Forecasting, Net Present Value (NPV), Return on Investment (ROI),
     Payback Period, Risk Evaluation via Scenarios (Expected NPV / EMV),

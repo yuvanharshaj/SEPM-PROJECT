@@ -1,6 +1,6 @@
 """ProcessCompass Core Engineering & Estimation Modules.
 
-Mapped to VTU 24CS51: Software Engineering & Project Management.
+Mapped to 24CS51: Software Engineering & Project Management.
 """
 
 from core.advisor import evaluate_models

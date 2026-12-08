@@ -1,7 +1,7 @@
 """Function Point Analysis (FPA) & Code Size Conversion Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 3:
+    24CS51 Software Engineering & Project Management - Module 3:
     Software Measurement and Metrics, Function-Oriented Metrics (Albrecht's FPA),
     Value Adjustment Factor (VAF), Language Gear Factors.
 

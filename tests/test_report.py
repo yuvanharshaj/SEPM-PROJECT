@@ -84,12 +84,13 @@ def test_consolidated_report_generation():
     assert "AGILE LAB" in csv_str
     assert "COSMIC Function Points" in csv_str
     assert "PERT Expected Effort" in csv_str
-    assert "Expected NPV (EMV)" in csv_str
+    assert "Expected net value after risk" in csv_str
 
     # Test PDF
     pdf_bytes = generate_consolidated_pdf(bundle)
     assert len(pdf_bytes) > 2000
     assert pdf_bytes.startswith(b"%PDF")
+    assert b"DejaVuSans" in pdf_bytes or b"Helvetica" in pdf_bytes
 
 
 def test_all_sample_projects_pdf_and_csv_generation():

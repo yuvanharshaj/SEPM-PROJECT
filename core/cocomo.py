@@ -1,7 +1,7 @@
 """COCOMO (Constructive Cost Model) Estimation Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 3:
+    24CS51 Software Engineering & Project Management - Module 3:
     Software Project Estimation, Empirical Estimation Models, Boehm's COCOMO Model.
 
 Formulas:
@@ -99,7 +99,7 @@ def calculate_cocomo(kloc: float, mode: Literal["organic", "semi-detached", "emb
     coeff = COCOMO_COEFFICIENTS[mode_key]
     a, b, c, d = coeff["a"], coeff["b"], coeff["c"], coeff["d"]
 
-    # Basic COCOMO Formulas (Boehm, 1981 / VTU 24CS51 Mod 3)
+    # Basic COCOMO Formulas (Boehm, 1981 / 24CS51 Mod 3)
     effort = a * (kloc ** b)
     duration = c * (effort ** d)
     staff = effort / duration if duration > 0 else 0.0

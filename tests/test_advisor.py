@@ -1,4 +1,4 @@
-"""Unit tests for Process Model Advisor Engine (VTU 24CS51 Module 1)."""
+"""Unit tests for Process Model Advisor Engine (24CS51 Module 1)."""
 
 import pytest
 from core.advisor import evaluate_models, MODELS

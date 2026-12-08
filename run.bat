@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 echo ====================================================================
-echo  ProcessCompass: VTU 24CS51 SEPM Decision Support System
+echo  ProcessCompass: 24CS51 SEPM Decision Support System
 echo ====================================================================
 
 if not exist "venv\Scripts\activate.bat" (

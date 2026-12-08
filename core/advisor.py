@@ -1,7 +1,7 @@
 """Process Model Selection & Recommendation Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 1:
+    24CS51 Software Engineering & Project Management - Module 1:
     Software Process Structure, Prescriptive Process Models (Waterfall, Incremental,
     Evolutionary/Spiral), Unified Process (UP), Agile Development (Scrum, Extreme Programming - XP).
 
@@ -278,7 +278,7 @@ def evaluate_models(
         )
 
     exec_summary = (
-        f"Based on VTU 24CS51 process model evaluation criteria, **{ranked_models[0].model_name}** "
+        f"Based on 24CS51 process model evaluation criteria, **{ranked_models[0].model_name}** "
         f"is recommended with {ranked_models[0].percentage}% alignment. "
         f"The primary differentiating factors were Requirement Stability ({norm_chars['req_stability']}), "
         f"Risk Level ({norm_chars['risk_level']}), and Early Delivery Need ({norm_chars['early_delivery']})."

@@ -26,10 +26,10 @@ def test_db_get_project_details(temp_db):
     """Fetching complete project extracts FP, risks, business case, and quality scores."""
     proj = temp_db.get_project_by_name("College ERP System")
     assert proj is not None
-    assert proj["team_size"] == 14
+    assert proj["team_size"] == 10
     assert len(proj["risks"]) == 4
     assert proj["fp_components"] is not None
-    assert proj["business_case"]["initial_investment"] == 7000000.0
+    assert proj["business_case"]["initial_investment"] == 7900000.0
     assert "Correctness" in proj["quality_scores"]
 
 
@@ -69,10 +69,20 @@ def test_db_save_and_update(temp_db):
 
 
 def test_db_delete(temp_db):
-    proj = temp_db.get_project_by_name("College ERP System")
-    pid = proj["id"]
-    deleted = temp_db.delete_project(pid)
-    assert deleted is True
+    template_proj = temp_db.get_project_by_name("College ERP System")
+    template_id = template_proj["id"]
+    # Shared templates cannot be deleted directly by a workspace
+    assert temp_db.delete_project(template_id) is False
+    assert temp_db.get_project_by_id(template_id) is not None
 
-    assert temp_db.get_project_by_id(pid) is None
+    # Workspace-owned projects can be created and deleted cleanly
+    custom_id = temp_db.save_complete_project({
+        "name": "Temp Deletion Target",
+        "description": "Disposable project",
+        "team_size": 3,
+        "duration": 4,
+        "budget": 500000.0,
+    })
+    assert temp_db.delete_project(custom_id) is True
+    assert temp_db.get_project_by_id(custom_id) is None
 

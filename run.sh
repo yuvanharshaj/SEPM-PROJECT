@@ -2,7 +2,7 @@
 set -e
 
 echo "===================================================================="
-echo " ProcessCompass: VTU 24CS51 SEPM Decision Support System"
+echo " ProcessCompass: 24CS51 SEPM Decision Support System"
 echo "===================================================================="
 
 if [ ! -f "venv/bin/activate" ]; then

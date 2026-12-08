@@ -1,7 +1,7 @@
 """COSMIC Full Function Points (FFP) Estimation Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 4:
+    24CS51 Software Engineering & Project Management - Module 4:
     Software Sizing & Functional Metrics, COSMIC Full Function Points (ISO/IEC 19761).
 
 Core Concepts:
