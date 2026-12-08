@@ -1,17 +1,31 @@
 [theme]
-primaryColor = "#1d4ed8"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f8fafc"
-textColor = "#0f172a"
 font = "sans serif"
+baseRadius = "14px"
+buttonRadius = "14px"
+
+[theme.light]
+primaryColor = "#2E5D2C"
+backgroundColor = "#F3FBE6"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B3B1A"
+borderColor = "#5B8F43"
+
+[theme.dark]
+primaryColor = "#2E5D2C"
+backgroundColor = "#102410"
+secondaryBackgroundColor = "#1B3B1A"
+textColor = "#F3FBE6"
+borderColor = "#5B8F43"
 
 [client]
 toolbarMode = "minimal"
+showErrorDetails = "none"
 
 [server]
 headless = true
-enableCORS = false
+enableCORS = true
 enableXsrfProtection = true
+enableStaticServing = false
 
 [browser]
 gatherUsageStats = false

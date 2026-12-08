@@ -1,173 +1,245 @@
-"""Risk register and quantitative exposure analysis."""
+"""Step 5: What could go wrong? (Risk register and impact analysis)."""
 
+import html
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
 from core.risk import analyze_risk_register, RISK_CATEGORIES
-from ui.components import render_page_header
-from ui.theme import apply_plotly_theme
+from ui.components import (
+    render_step_shell_top,
+    render_answer_card,
+    render_metric_card,
+    render_wrapped_table,
+    render_help_popover,
+    render_empty_state,
+    render_step_footer,
+    save_active_project,
+)
+from ui.flow import summarize_risk_answer
 from ui.format import format_currency, get_currency_symbol
-from db.database import DatabaseManager
+from ui.theme import render_plotly_chart, PALETTE
 
 
-def render_risk_register_page():
-    render_page_header(
-        title="Risk register",
-        caption="Identify, quantify, and prioritize risks using Risk Exposure (RE = P x I).",
-    )
+def render_risk_register_page() -> None:
+    render_step_shell_top("what-could-go-wrong")
 
     active = st.session_state.get("current_project")
     if not active:
-        st.info("No active project loaded. Configure a project in Setup.")
+        render_empty_state(
+            title="No project selected yet",
+            message="Pick a sample or start a project in Step 1 before tracking risks.",
+            button_label="Go to Step 1: About your project",
+            target_slug="about-project",
+            key="empty_step5",
+        )
+        render_step_footer("what-could-go-wrong")
         return
 
-    db: DatabaseManager = st.session_state.db
-    current_risks = active.get("risks", [])
-    sym = get_currency_symbol()
-    summary = analyze_risk_register(current_risks)
+    current_risks = list(active.get("risks", []))
+    curr = st.session_state.get("currency", "INR")
+    sym = get_currency_symbol(curr)
+    pid = active.get("id", "default")
 
+    # Quick-add form with <= 4 visible inputs; category/ID & delete live inside More options
+    with st.container(border=True):
+        st.markdown("### Add something that could go wrong")
+        c_desc, c_mit = st.columns(2)
+        with c_desc:
+            r_desc = st.text_input(
+                "What could go wrong?",
+                placeholder="e.g. Payment gateway outage on launch day",
+                key=f"risk_new_desc_{pid}",
+            )
+        with c_mit:
+            r_mit = st.text_input(
+                "How would you prevent or fix it?",
+                placeholder="e.g. Keep a backup gateway ready",
+                key=f"risk_new_mit_{pid}",
+            )
+
+        c_prob, c_imp = st.columns(2)
+        with c_prob:
+            r_prob = st.slider(
+                "How likely is it? (0.05 = rare, 0.95 = almost certain)",
+                min_value=0.05,
+                max_value=0.95,
+                value=0.35,
+                step=0.05,
+                key=f"risk_new_prob_{pid}",
+            )
+        with c_imp:
+            r_imp = st.number_input(
+                f"Estimated cost if it happens ({sym})",
+                min_value=100.0,
+                max_value=1_000_000_000_000.0,
+                value=500000.0,
+                step=50000.0,
+                key=f"risk_new_imp_{pid}",
+            )
+
+        r_code = f"R-{len(current_risks) + 1:02d}"
+        r_cat = RISK_CATEGORIES[0]
+        if st.button("Add to risk list", icon=":material/add:", type="secondary", key=f"risk_add_btn_{pid}"):
+            if not r_desc.strip():
+                st.error("Please describe what could go wrong before adding it.")
+            else:
+                new_risk_entry = {
+                    "id": st.session_state.get(f"risk_opt_code_{pid}", r_code).strip() or r_code,
+                    "category": st.session_state.get(f"risk_opt_cat_{pid}", r_cat),
+                    "description": r_desc.strip(),
+                    "probability": float(r_prob),
+                    "impact_cost": float(r_imp),
+                    "mitigation": r_mit.strip() or "Watch closely and prepare a backup plan",
+                }
+                current_risks.append(new_risk_entry)
+                active["risks"] = current_risks
+                if save_active_project(active, message="Added risk to your plan."):
+                    st.rerun()
+
+    with st.expander("More options"):
+        m1, m2 = st.columns(2)
+        with m1:
+            st.text_input("Risk ID for next entry", value=f"R-{len(current_risks)+1:02d}", key=f"risk_opt_code_{pid}")
+        with m2:
+            st.selectbox("Risk area", options=RISK_CATEGORIES, key=f"risk_opt_cat_{pid}")
+
+        if current_risks:
+            st.divider()
+            st.markdown("**Remove an item from your risk list**")
+            risk_id_map = {r.get("id", ""): f"{r.get('id', '')}: {r.get('description', '')}" for r in current_risks}
+            del_col1, del_col2 = st.columns([3, 1])
+            with del_col1:
+                risk_to_remove = st.selectbox(
+                    "Choose risk to remove",
+                    options=list(risk_id_map.keys()),
+                    format_func=lambda x: risk_id_map.get(x, x),
+                    key=f"risk_del_sel_{pid}",
+                )
+            with del_col2:
+                st.write("")
+                if st.button("Remove risk", icon=":material/delete:", type="secondary", width="stretch", key=f"risk_del_btn_{pid}"):
+                    active["risks"] = [r for r in current_risks if r.get("id") != risk_to_remove]
+                    if save_active_project(active, message="Removed risk from your plan."):
+                        st.rerun()
+
+    summary = analyze_risk_register(current_risks)
     crit_count = sum(1 for r in summary.ranked_risks if r.severity_level == "Critical")
+
+    headline, detail, tone = summarize_risk_answer(summary, currency=curr)
+    render_answer_card(
+        slug="what-could-go-wrong",
+        icon="shield-alert",
+        headline=headline,
+        detail=detail,
+        tone=tone,
+        status_label="Needs backup plan" if crit_count > 0 else ("Under control" if summary.ranked_risks else "Nothing listed"),
+        kpi_int=int(summary.total_risks),
+        kpi_suffix=" risks watched" if summary.total_risks != 1 else " risk watched",
+    )
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        with st.container(border=True):
-            st.metric("Total risks", f"{summary.total_risks}")
+        render_metric_card("Things to watch", f"{summary.total_risks}", icon="shield-alert")
     with k2:
-        with st.container(border=True):
-            st.metric("Total exposure", format_currency(summary.total_exposure, compact=True))
+        render_metric_card("Expected total risk cost", format_currency(summary.total_exposure, currency=curr, compact=True), icon="trending-up")
     with k3:
-        with st.container(border=True):
-            st.metric("Max exposure", format_currency(summary.max_single_exposure, compact=True))
+        render_metric_card("Biggest single risk", format_currency(summary.max_single_exposure, currency=curr, compact=True), icon="clock")
     with k4:
-        with st.container(border=True):
-            st.metric("Critical risks", f"{crit_count}")
+        render_metric_card("Urgent alerts", f"{crit_count} urgent", icon="award")
 
-    tab_table, tab_matrix = st.tabs(["Prioritized register", "Risk matrix"])
-
-    with tab_table:
-        if not summary.ranked_risks:
-            st.info("No risks currently logged for this project.")
-        else:
-            df_risks = pd.DataFrame([
-                {
-                    "Rank": f"#{r.rank}",
-                    "ID": r.id,
-                    "Category": r.category,
-                    "Description": r.description,
-                    "Probability": f"{r.probability:.2f}",
-                    f"Impact ({sym})": format_currency(r.impact_cost, compact=False, precision=0),
-                    f"Exposure ({sym})": format_currency(r.exposure, compact=False, precision=0),
-                    "Severity": r.severity_level,
-                    "Mitigation": r.mitigation,
-                }
-                for r in summary.ranked_risks
-            ])
-            st.dataframe(df_risks, use_container_width=True, hide_index=True)
-
-            del_col1, del_col2 = st.columns([3, 1])
-            with del_col1:
-                risk_id_map = {r.id: f"{r.id}: {r.description}" for r in summary.ranked_risks}
-                risk_to_remove = st.selectbox(
-                    "Delete risk",
-                    options=list(risk_id_map.keys()),
-                    format_func=lambda x: risk_id_map.get(x, x),
-                    label_visibility="collapsed",
-                )
-            with del_col2:
-                if st.button("Delete risk"):
-                    active["risks"] = [r for r in current_risks if r.get("id") != risk_to_remove]
-                    db.save_complete_project(active)
-                    st.rerun()
-
-    with tab_matrix:
-        if summary.ranked_risks:
-            df_scatter = pd.DataFrame([
-                {
-                    "ID": r.id,
-                    "Description": r.description,
-                    "Probability": r.probability,
-                    "Impact": r.impact_cost,
-                    "Exposure": r.exposure,
-                    "Severity": r.severity_level,
-                }
-                for r in summary.ranked_risks
-            ])
-
-            fig_scatter = px.scatter(
-                df_scatter,
-                x="Probability",
-                y="Impact",
-                size="Exposure",
-                color="Severity",
-                text="ID",
-                hover_data=["Description", "Exposure"],
-                color_discrete_map={
-                    "Low": "#64748b",
-                    "Medium": "#94a3b8",
-                    "High": "#d97706",
-                    "Critical": "#dc2626",
-                },
-            )
-            fig_scatter.update_traces(textposition="top center")
-            fig_scatter = apply_plotly_theme(fig_scatter, height=340)
-            fig_scatter.update_xaxes(range=[0, 1.05], title_text="Probability (0.0 to 1.0)")
-            fig_scatter.update_yaxes(title_text=f"Impact cost ({sym})")
-            st.plotly_chart(fig_scatter, use_container_width=True, config={"displayModeBar": False, "displaylogo": False})
-
-        st.markdown("## Likelihood and consequence grid")
-        grid_data = summary.matrix_grid
-        z_matrix = [
-            [grid_data["High"]["Low"], grid_data["High"]["Medium"], grid_data["High"]["High"]],
-            [grid_data["Medium"]["Low"], grid_data["Medium"]["Medium"], grid_data["Medium"]["High"]],
-            [grid_data["Low"]["Low"], grid_data["Low"]["Medium"], grid_data["Low"]["High"]],
+    if not summary.ranked_risks:
+        render_empty_state(
+            title="No project risks listed yet",
+            message="Add at least one possible problem above so your report shows how prepared your team is.",
+        )
+    else:
+        headers = [
+            "Priority", "Code", "Area", "What could go wrong",
+            "Chance", f"Cost ({sym})", f"Expected cost ({sym})", "Urgency", "Backup plan",
         ]
-        fig_heat = go.Figure(data=go.Heatmap(
-            z=z_matrix,
-            x=["Low", "Medium", "High"],
-            y=["High", "Medium", "Low"],
-            colorscale=[[0, "#f8fafc"], [1, "#1d4ed8"]],
-            text=[[f"{val} risks" for val in row] for row in z_matrix],
-            texttemplate="%{text}",
-            textfont={"size": 12},
-            showscale=False,
-        ))
-        fig_heat = apply_plotly_theme(fig_heat, height=260)
-        fig_heat.update_xaxes(title_text="Consequence")
-        fig_heat.update_yaxes(title_text="Likelihood")
-        st.plotly_chart(fig_heat, use_container_width=True, config={"displayModeBar": False, "displaylogo": False})
+        rows = []
+        for r in summary.ranked_risks:
+            rows.append([
+                {"text": f"#{r.rank}", "nowrap": True},
+                {"text": r.id, "nowrap": True},
+                {"text": r.category},
+                {"text": r.description},
+                {"text": f"{r.probability:.2f}", "numeric": True},
+                {"text": format_currency(r.impact_cost, currency=curr, compact=False, precision=0), "numeric": True},
+                {"text": format_currency(r.exposure, currency=curr, compact=False, precision=0), "numeric": True},
+                {"text": r.severity_level, "badge": r.severity_level, "nowrap": True},
+                {"text": r.mitigation},
+            ])
+        render_wrapped_table(headers, rows)
 
-    with st.expander("Register new risk"):
-        with st.form("add_risk_form"):
-            c1, c2 = st.columns([1, 2])
-            with c1:
-                r_code = st.text_input("Risk ID", value=f"R-{len(current_risks)+1:02d}")
-                r_cat = st.selectbox("Category", options=RISK_CATEGORIES)
-            with c2:
-                r_desc = st.text_input("Description *")
+        df_scatter = pd.DataFrame([
+            {
+                "Code": html.escape(str(r.id)),
+                "Description": html.escape(str(r.description)),
+                "Probability": r.probability,
+                "Impact": r.impact_cost,
+                "Exposure": r.exposure,
+                "Urgency": r.severity_level,
+            }
+            for r in summary.ranked_risks
+        ])
 
-            c3, c4, c5 = st.columns([1, 1, 2])
-            with c3:
-                r_prob = st.slider("Probability", min_value=0.05, max_value=0.95, value=0.35, step=0.05)
-            with c4:
-                r_imp = st.number_input(f"Impact ({sym})", min_value=100.0, value=1000000.0, step=100000.0)
-            with c5:
-                r_mit = st.text_input("Mitigation plan")
+        fig_scatter = px.scatter(
+            df_scatter,
+            x="Probability",
+            y="Impact",
+            size="Exposure",
+            color="Urgency",
+            text="Code",
+            hover_data=["Description", "Exposure"],
+            title="Which risks are most likely and costliest",
+            color_discrete_map={
+                "Low": PALETTE["green_600"],
+                "Medium": PALETTE["green_400"],
+                "High": PALETTE["amber"],
+                "Critical": PALETTE["red"],
+            },
+        )
+        fig_scatter.update_traces(textposition="top center")
+        fig_scatter.update_xaxes(range=[0, 1.05], title_text="How likely (0 = impossible, 1 = certain)")
+        fig_scatter.update_yaxes(title_text=f"Estimated cost ({sym})")
+        render_plotly_chart(fig_scatter, height=350)
 
-            if st.form_submit_button("Add risk", type="primary"):
-                if r_desc.strip():
-                    new_risk_entry = {
-                        "id": r_code.strip(),
-                        "category": r_cat,
-                        "description": r_desc.strip(),
-                        "probability": float(r_prob),
-                        "impact_cost": float(r_imp),
-                        "mitigation": r_mit.strip() or "Standard monitoring",
-                    }
-                    current_risks.append(new_risk_entry)
-                    active["risks"] = current_risks
-                    db.save_complete_project(active)
-                    st.rerun()
-                else:
-                    st.error("Description is required.")
+        with st.expander("See risk likelihood and cost grid"):
+            grid_data = summary.matrix_grid
+            z_matrix = [
+                [grid_data["High"]["Low"], grid_data["High"]["Medium"], grid_data["High"]["High"]],
+                [grid_data["Medium"]["Low"], grid_data["Medium"]["Medium"], grid_data["Medium"]["High"]],
+                [grid_data["Low"]["Low"], grid_data["Low"]["Medium"], grid_data["Low"]["High"]],
+            ]
+            fig_heat = go.Figure(data=go.Heatmap(
+                z=z_matrix,
+                x=["Low cost", "Medium cost", "High cost"],
+                y=["High chance", "Medium chance", "Low chance"],
+                colorscale=[
+                    [0.0, "#F3FBE6"],
+                    [0.35, "#8FCF6A"],
+                    [0.7, "#B7791F"],
+                    [1.0, "#B3392F"],
+                ],
+                text=[[f"{val} item{'s' if val != 1 else ''}" for val in row] for row in z_matrix],
+                texttemplate="%{text}",
+                textfont={"size": 14, "color": "#1B3B1A"},
+                showscale=False,
+            ))
+            fig_heat.update_layout(title="Count of risks by chance and cost")
+            fig_heat.update_xaxes(title_text="Cost impact")
+            fig_heat.update_yaxes(title_text="Likelihood")
+            render_plotly_chart(fig_heat, height=320)
+
+    render_help_popover(
+        explanation="Multiplying chance by possible cost helps you focus on the surprises that matter most.",
+        bullets=[
+            "A 50% chance of a ₹1,00,000 setback has an expected cost of ₹50,000.",
+            "Every warning or urgent badge pairs a label ([!]) with colour so status is never colour alone.",
+        ],
+    )
+
+    render_step_footer("what-could-go-wrong")

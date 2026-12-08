@@ -1,108 +1,152 @@
-"""Process model advisor and lifecycle evaluation."""
+"""Step 2: Pick a method (Process model advisor)."""
 
 import streamlit as st
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 
 from core.advisor import evaluate_models, DEFAULT_CRITERIA_WEIGHTS, CRITERIA_KEYS
-from ui.components import render_page_header
-from ui.theme import apply_plotly_theme
+from ui.components import (
+    render_step_shell_top,
+    render_answer_card,
+    render_metric_card,
+    render_ranking_bars,
+    render_help_popover,
+    render_empty_state,
+    render_step_footer,
+)
+from ui.flow import summarize_method_answer
+from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
 
 
-def render_model_advisor_page():
-    render_page_header(
-        title="Process model advisor",
-        caption="Multi-criteria weighted evaluation across predictive, iterative, and agile lifecycles.",
-    )
+FOCUS_PRESETS = {
+    "Balanced across everything (recommended)": {},
+    "Deliver early updates quickly": {"early_delivery": 4.0, "customer_involvement": 3.5},
+    "Keep schedule and scope predictable": {"req_stability": 4.0, "duration": 3.5},
+    "Guard against high technical risk": {"risk_level": 4.0, "team_experience": 3.5},
+}
+
+
+def render_model_advisor_page() -> None:
+    render_step_shell_top("pick-method")
 
     active = st.session_state.get("current_project")
     if not active:
-        st.info("No active project loaded. Configure a project in Setup.")
+        render_empty_state(
+            title="No project selected yet",
+            message="Pick a sample or enter your project basics in Step 1 first.",
+            button_label="Go to Step 1: About your project",
+            target_slug="about-project",
+            key="empty_step2",
+        )
+        render_step_footer("pick-method")
         return
 
-    # Secondary material in an expander
-    with st.expander("Evaluation criteria weights"):
-        st.caption("Adjust relative weights from 0.5 (low influence) to 4.0 (critical factor).")
+    pid = active.get("id", "default")
+    focus_choice = st.selectbox(
+        "What matters most to your team right now?",
+        options=list(FOCUS_PRESETS.keys()),
+        index=0,
+        key=f"method_focus_{pid}",
+    )
+
+    preset_overrides = FOCUS_PRESETS[focus_choice]
+    custom_weights = {}
+    with st.expander("More options"):
+        st.caption("Adjust how strongly each project factor counts (0.5 = minor factor, 4.0 = critical factor).")
         w_cols = st.columns(4)
-        custom_weights = {}
         for idx, crit in enumerate(CRITERIA_KEYS):
             col = w_cols[idx % 4]
             name = crit.replace("_", " ").capitalize()
-            default_val = float(DEFAULT_CRITERIA_WEIGHTS.get(crit, 2.0))
+            default_val = float(preset_overrides.get(crit, DEFAULT_CRITERIA_WEIGHTS.get(crit, 2.0)))
             custom_weights[crit] = col.slider(
                 name,
                 min_value=0.5,
                 max_value=4.0,
                 value=default_val,
                 step=0.5,
-                key=f"weight_{crit}",
+                key=f"weight_{pid}_{crit}_{focus_choice[:8]}",
             )
 
     result = evaluate_models(active, custom_weights=custom_weights)
     top_model = result.top_model
 
-    # 3 Metrics in simple bordered containers
-    m_col1, m_col2, m_col3 = st.columns(3)
-    with m_col1:
-        with st.container(border=True):
-            st.metric("Top recommendation", top_model.model_name)
-    with m_col2:
-        with st.container(border=True):
-            st.metric("Compatibility match", f"{top_model.percentage}%")
-    with m_col3:
-        with st.container(border=True):
-            st.metric("Models evaluated", len(result.ranked_models))
+    headline, detail, tone = summarize_method_answer(result)
+    render_answer_card(
+        slug="pick-method",
+        icon="git-branch",
+        headline=headline,
+        detail=detail,
+        tone=tone,
+        status_label="Recommended fit",
+        kpi_int=int(round(top_model.percentage)),
+        kpi_suffix="% fit score",
+    )
 
-    st.markdown("## Lifecycle ranking")
+    render_ranking_bars(
+        [{"name": m.model_name, "percentage": m.percentage} for m in result.ranked_models],
+        max_items=3,
+    )
+
+    m1, m2, m3 = st.columns(3)
+    with m1:
+        render_metric_card("Top method", top_model.model_name, icon="award")
+    with m2:
+        render_metric_card("Match score", f"{top_model.percentage:.1f}%", icon="trending-up")
+    with m3:
+        render_metric_card("Methods compared", f"{len(result.ranked_models)} ways", icon="git-branch")
+
     df_models = pd.DataFrame([
         {
             "Rank": f"#{m.rank}",
-            "Model": m.model_name,
-            "Match (%)": m.percentage,
-            "Raw score": m.score,
-            "Suitability": "Recommended" if m.rank == 1 else "Alternative",
+            "Method": m.model_name,
+            "Match (%)": round(m.percentage, 1),
+            "Raw score": round(m.score, 2),
+            "Status": "Best choice" if m.rank == 1 else "Alternative",
         }
         for m in result.ranked_models
     ])
 
-    col_chart, col_tbl = st.columns([1.2, 1.0])
-    with col_chart:
-        fig = px.bar(
-            df_models,
-            x="Match (%)",
-            y="Model",
-            orientation="h",
-            color="Match (%)",
-            color_continuous_scale=["#94a3b8", "#1d4ed8"],
-            text="Match (%)",
-        )
-        fig.update_layout(
-            yaxis={"autorange": "reversed", "title": ""},
-            xaxis={"range": [0, 105], "title": "Match percentage"},
-            coloraxis_showscale=False,
-        )
-        fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-        fig = apply_plotly_theme(fig, height=320)
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "displaylogo": False})
+    is_dark = get_theme_mode() == "dark"
+    bar_colors = [
+        (PALETTE["green_400"] if is_dark else PALETTE["green_800"]) if m.rank == 1
+        else (PALETTE["green_600"] if m.rank <= 3 else (PALETTE["green_200"] if not is_dark else PALETTE["green_800"]))
+        for m in result.ranked_models
+    ]
 
-    with col_tbl:
-        st.dataframe(
-            df_models[["Rank", "Model", "Match (%)", "Raw score", "Suitability"]],
-            use_container_width=True,
-            hide_index=True,
-        )
-        st.caption(result.executive_summary)
+    fig = go.Figure(go.Bar(
+        x=df_models["Match (%)"],
+        y=df_models["Method"],
+        orientation="h",
+        marker=dict(color=bar_colors, line=dict(width=0)),
+        text=[f"{v:.1f}%" for v in df_models["Match (%)"]],
+        textposition="outside",
+        hovertemplate="%{y}: %{x:.1f}% fit<extra></extra>",
+        showlegend=False,
+    ))
+    fig.update_layout(
+        title="How well each method fits your project",
+        yaxis={"autorange": "reversed", "title": ""},
+        xaxis={"range": [0, 115], "title": "Fit percentage (%)"},
+        showlegend=False,
+    )
+    render_plotly_chart(fig, height=340)
 
-    # Rationale and trade-offs in secondary expanders
-    st.markdown("## Comparative analysis")
-    for m in result.ranked_models:
-        with st.expander(f"Rank {m.rank}: {m.model_name} ({m.percentage}%)", expanded=(m.rank == 1)):
-            st.write(m.justification)
-            if m.strengths:
-                st.markdown("**Aligned characteristics:**")
-                for s in m.strengths:
-                    st.markdown(f"- {s}")
+    with st.expander("See all 6 methods and trade-offs"):
+        st.dataframe(df_models, width="stretch", hide_index=True)
+        for m in result.ranked_models:
+            st.markdown(f"**#{m.rank} {m.model_name} ({m.percentage:.1f}% match)**")
+            st.write(m.justification.replace("**", ""))
             if m.drawbacks:
-                st.markdown("**Friction points:**")
                 for d in m.drawbacks:
-                    st.markdown(f"- {d}")
+                    st.markdown(f"- Trade-off: {d}")
+
+    render_help_popover(
+        explanation="Different teams work best with different rhythms. This score compares six proven ways of organizing software work.",
+        bullets=[
+            "Scrum and XP shine when goals change often and feedback arrives every few weeks.",
+            "Incremental and Unified Process split large projects into safe working milestones.",
+            "Waterfall fits projects whose rules are fixed upfront, while Spiral adds extra risk checks.",
+        ],
+    )
+
+    render_step_footer("pick-method")
