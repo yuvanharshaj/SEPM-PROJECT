@@ -14,6 +14,7 @@ CONTROL_CHARS_MULTILINE_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 VALID_LEVELS = {"High", "Medium", "Low"}
 VALID_COCOMO_MODES = {"organic", "semi-detached", "embedded"}
 CSV_INJECTION_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+SAFE_NEGATIVE_LITERAL_RE = re.compile(r"^-[₹$€]?\s*\d[\d,]*(?:\.\d+)?%?$")
 
 
 class ValidationError(ValueError):
@@ -197,8 +198,10 @@ def validate_project_payload(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def sanitize_csv_cell(value: Any) -> Any:
-    """Neutralize spreadsheet formula injection on string cells starting with =, +, -, @, tab, or CR."""
+    """Neutralize spreadsheet formula injection while preserving literal negative numbers and currency values."""
     if isinstance(value, str) and len(value) > 0 and value[0] in CSV_INJECTION_PREFIXES:
+        if SAFE_NEGATIVE_LITERAL_RE.fullmatch(value.strip()):
+            return value
         return "'" + value
     return value
 
