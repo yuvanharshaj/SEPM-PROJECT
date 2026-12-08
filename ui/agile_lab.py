@@ -18,6 +18,7 @@ from ui.components import (
     render_help_popover,
     render_empty_state,
     render_step_footer,
+    seed_widget_value,
 )
 from ui.flow import summarize_sprint_answer
 from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
@@ -40,6 +41,8 @@ def render_agile_lab_page() -> None:
 
     pid = active.get("id", "default")
     sp_defaults = get_default_sprint_params(active)
+    seed_widget_value(f"sp_backlog_{pid}", float(sp_defaults["backlog_points"]), pid)
+    seed_widget_value(f"sp_vel_{pid}", float(sp_defaults["velocity"]), pid)
 
     # 3 visible inputs (<= 5 cap)
     col_in1, col_in2, col_in3 = st.columns(3)
@@ -48,8 +51,9 @@ def render_agile_lab_page() -> None:
             "Total work size (story points)",
             min_value=10.0,
             max_value=5000.0,
-            value=float(sp_defaults["backlog_points"]),
+            value=None,
             step=20.0,
+            placeholder="Enter story points, e.g. 120",
             key=f"sp_backlog_{pid}",
         )
     with col_in2:
@@ -57,8 +61,9 @@ def render_agile_lab_page() -> None:
             "Work done per sprint (points)",
             min_value=5.0,
             max_value=250.0,
-            value=float(sp_defaults["velocity"]),
+            value=None,
             step=5.0,
+            placeholder="Enter points per sprint, e.g. 20",
             key=f"sp_vel_{pid}",
         )
     with col_in3:
@@ -67,12 +72,18 @@ def render_agile_lab_page() -> None:
             options=[1, 2, 3, 4],
             index=[1, 2, 3, 4].index(int(sp_defaults["sprint_weeks"])),
             format_func=lambda w: f"{w} week{'s' if w > 1 else ''}",
+            placeholder="Choose sprint length",
             key=f"sp_len_{pid}",
         )
 
     kickoff_date = date.today()
     with st.expander("More options"):
-        kickoff_date = st.date_input("Planned start date", value=date.today(), key=f"sp_start_{pid}")
+        kickoff_date = st.date_input(
+            "Planned start date",
+            value=date.today(),
+            help="Choose the date when your first sprint starts.",
+            key=f"sp_start_{pid}",
+        )
         st.divider()
         st.markdown("**Compare 7 agile team styles**")
         df_frameworks = pd.DataFrame(AGILE_FRAMEWORKS).rename(columns={
@@ -88,16 +99,23 @@ def render_agile_lab_page() -> None:
             "Inspect an agile team style",
             options=[f["name"] for f in AGILE_FRAMEWORKS],
             index=0,
+            placeholder="Choose an agile method",
             key=f"ag_sel_{pid}",
         )
-        sel_info = next(f for f in AGILE_FRAMEWORKS if f["name"] == sel_method)
-        st.write(f"**{sel_info['name']}** — {sel_info['focus']}. {sel_info['best_fit']}.")
+        if sel_method:
+            sel_info = next(f for f in AGILE_FRAMEWORKS if f["name"] == sel_method)
+            st.write(f"**{sel_info['name']}** — {sel_info['focus']}. {sel_info['best_fit']}.")
+
+    if backlog_pts is None or velocity is None or sprint_len is None:
+        st.info("Enter your work size, sprint speed, and sprint length above to calculate your release timeline.")
+        render_step_footer("work-in-sprints")
+        return
 
     sprint_plan = calculate_sprint_plan(
-        backlog_points=backlog_pts,
-        velocity_per_sprint=velocity,
-        sprint_length_weeks=sprint_len,
-        start_date=kickoff_date,
+        backlog_points=float(backlog_pts),
+        velocity_per_sprint=float(velocity),
+        sprint_length_weeks=int(sprint_len),
+        start_date=kickoff_date or date.today(),
     )
 
     headline, detail, tone = summarize_sprint_answer(sprint_plan, velocity)
@@ -124,7 +142,9 @@ def render_agile_lab_page() -> None:
 
     df_burn = pd.DataFrame(sprint_plan.burndown_schedule)
     is_dark = get_theme_mode() == "dark"
-    primary_line = PALETTE["green_400"] if is_dark else PALETTE["green_800"]
+    primary_line = PALETTE["dark_primary"] if is_dark else PALETTE["teal_800"]
+    secondary_line = PALETTE["dark_primary_hover"] if is_dark else PALETTE["teal_600"]
+    bar_fill = PALETTE["dark_answer"] if is_dark else PALETTE["teal_400"]
 
     fig_burn = go.Figure()
     fig_burn.add_trace(go.Scatter(
@@ -132,7 +152,7 @@ def render_agile_lab_page() -> None:
         y=df_burn["ideal_remaining_points"],
         mode="lines+markers",
         name="Steady target path",
-        line=dict(color=PALETTE["green_600"], width=2.5, dash="dash"),
+        line=dict(color=secondary_line, width=2.5, dash="dash"),
         marker=dict(size=6),
         hovertemplate="Sprint %{x}: %{y:.0f} points ideal remaining<extra></extra>",
     ))
@@ -149,7 +169,7 @@ def render_agile_lab_page() -> None:
         x=df_burn["sprint"],
         y=df_burn["points_burned"],
         name="Finished this sprint",
-        marker_color=PALETTE["green_200"],
+        marker_color=bar_fill,
         opacity=0.65,
         hovertemplate="Sprint %{x}: %{y:.0f} points finished<extra></extra>",
     ))
@@ -168,7 +188,7 @@ def render_agile_lab_page() -> None:
             y=df_cost["Traditional (Exponential)"],
             mode="lines+markers",
             name="Traditional late change cost",
-            line=dict(color=PALETTE["red"], width=2.5),
+            line=dict(color=PALETTE["red_dark"] if is_dark else PALETTE["red"], width=2.5),
             marker=dict(size=6),
         ))
         fig_cost.add_trace(go.Scatter(

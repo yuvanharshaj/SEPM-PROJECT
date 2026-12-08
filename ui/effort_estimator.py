@@ -22,6 +22,7 @@ from ui.components import (
     render_empty_state,
     render_step_footer,
     save_active_project,
+    seed_widget_value,
 )
 from ui.flow import COCOMO_PLAIN_LABELS, summarize_effort_answer
 from ui.theme import render_plotly_chart, PALETTE, get_theme_mode
@@ -47,6 +48,7 @@ def render_effort_estimator_page() -> None:
     curr_mode = active.get("cocomo_mode", "organic")
     curr_kloc = float(active.get("kloc", 25.0))
     modes = ["organic", "semi-detached", "embedded"]
+    seed_widget_value(f"cocomo_kloc_{pid}", curr_kloc, (pid, curr_kloc))
 
     # 2 visible inputs (<= 5 cap)
     c1, c2 = st.columns(2)
@@ -55,8 +57,9 @@ def render_effort_estimator_page() -> None:
             "Estimated code size (thousand lines of code)",
             min_value=0.5,
             max_value=2000.0,
-            value=curr_kloc,
+            value=None,
             step=1.0,
+            placeholder="Enter code size, e.g. 24",
             key=f"cocomo_kloc_{pid}",
             help="Rough total size in thousands of source lines (for example, 24 means 24,000 lines).",
         )
@@ -66,10 +69,9 @@ def render_effort_estimator_page() -> None:
             options=modes,
             index=modes.index(curr_mode) if curr_mode in modes else 0,
             format_func=lambda x: COCOMO_PLAIN_LABELS.get(x, x.capitalize()),
+            placeholder="Choose system complexity",
             key=f"cocomo_mode_{pid}",
         )
-
-    cocomo_res = calculate_cocomo(input_kloc, selected_mode)
 
     saved_fp = active.get("fp_components") or {
         "EI": {"low": 10, "average": 15, "high": 5},
@@ -99,10 +101,13 @@ def render_effort_estimator_page() -> None:
 
     with st.expander("More options"):
         if st.button("Save size and complexity", icon=":material/save:", type="secondary", key=f"save_cocomo_{pid}"):
-            active["cocomo_mode"] = selected_mode
-            active["kloc"] = float(input_kloc)
-            if save_active_project(active, message="Saved sizing inputs."):
-                st.rerun()
+            if input_kloc is None or selected_mode is None:
+                st.error("Please enter your code size and system complexity before saving.")
+            else:
+                active["cocomo_mode"] = selected_mode
+                active["kloc"] = float(input_kloc)
+                if save_active_project(active, message="Saved sizing inputs."):
+                    st.rerun()
 
         tab_fp, tab_cosmic, tab_pert = st.tabs([
             "Count features (Function Points)",
@@ -117,12 +122,34 @@ def render_effort_estimator_page() -> None:
                 st.markdown(f"**{weights['name']}** (Weights: Low {weights['low']}, Average {weights['average']}, High {weights['high']})")
                 cl, ca, ch = st.columns(3)
                 with cl:
-                    cnt_l = st.number_input(f"{comp_key} low", min_value=0, value=int(saved_fp.get(comp_key, {}).get("low", 0)), key=f"fp_{pid}_{comp_key}_low")
+                    cnt_l = st.number_input(
+                        f"{comp_key} low",
+                        min_value=0,
+                        value=int(saved_fp.get(comp_key, {}).get("low", 0)),
+                        placeholder="e.g. 0",
+                        key=f"fp_{pid}_{comp_key}_low",
+                    )
                 with ca:
-                    cnt_a = st.number_input(f"{comp_key} average", min_value=0, value=int(saved_fp.get(comp_key, {}).get("average", 0)), key=f"fp_{pid}_{comp_key}_avg")
+                    cnt_a = st.number_input(
+                        f"{comp_key} average",
+                        min_value=0,
+                        value=int(saved_fp.get(comp_key, {}).get("average", 0)),
+                        placeholder="e.g. 0",
+                        key=f"fp_{pid}_{comp_key}_avg",
+                    )
                 with ch:
-                    cnt_h = st.number_input(f"{comp_key} high", min_value=0, value=int(saved_fp.get(comp_key, {}).get("high", 0)), key=f"fp_{pid}_{comp_key}_high")
-                comp_inputs[comp_key] = {"low": cnt_l, "average": cnt_a, "high": cnt_h}
+                    cnt_h = st.number_input(
+                        f"{comp_key} high",
+                        min_value=0,
+                        value=int(saved_fp.get(comp_key, {}).get("high", 0)),
+                        placeholder="e.g. 0",
+                        key=f"fp_{pid}_{comp_key}_high",
+                    )
+                comp_inputs[comp_key] = {
+                    "low": int(cnt_l or 0),
+                    "average": int(cnt_a or 0),
+                    "high": int(cnt_h or 0),
+                }
 
             st.markdown("**System technical adjustments (14 checks, 0 = none to 5 = heavy)**")
             gsc_cols = st.columns(2)
@@ -130,12 +157,26 @@ def render_effort_estimator_page() -> None:
             for idx, gsc_name in enumerate(GENERAL_SYSTEM_CHARACTERISTICS):
                 col = gsc_cols[idx % 2]
                 default_score = saved_gsc[idx] if idx < len(saved_gsc) else 3
-                val = col.slider(f"{idx+1}. {gsc_name}", min_value=0, max_value=5, value=int(default_score), key=f"gsc_{pid}_{idx}")
+                val = col.slider(
+                    f"{idx+1}. {gsc_name}",
+                    min_value=0,
+                    max_value=5,
+                    value=int(default_score),
+                    help=f"Rate influence of {gsc_name.lower()} from 0 (none) to 5 (essential).",
+                    key=f"gsc_{pid}_{idx}",
+                )
                 gsc_ratings.append(val)
 
-            target_lang = st.selectbox("Main programming language", options=langs, index=langs.index(pref_lang), key=f"fp_lang_{pid}")
+            target_lang = st.selectbox(
+                "Main programming language",
+                options=langs,
+                index=langs.index(pref_lang),
+                placeholder="Choose main language",
+                key=f"fp_lang_{pid}",
+            )
+            eff_lang = target_lang or pref_lang
             fp_preview = calculate_function_points(comp_inputs, gsc_ratings)
-            fp_kloc_preview = fp_preview.kloc_by_language.get(target_lang, 20.0)
+            fp_kloc_preview = fp_preview.kloc_by_language.get(eff_lang, 20.0)
 
             df_lang = pd.DataFrame([
                 {
@@ -162,6 +203,7 @@ def render_effort_estimator_page() -> None:
                 max_value=30.0,
                 value=12.0,
                 step=1.0,
+                help="Typical hours to design, code, and test one COSMIC data movement.",
                 key=f"cosmic_prod_{pid}",
             )
             cosmic_preview = calculate_cosmic_ffp(
@@ -180,21 +222,23 @@ def render_effort_estimator_page() -> None:
             })
             st.dataframe(df_cosmic, width="stretch", hide_index=True)
             with st.form(f"add_cosmic_form_{pid}"):
-                cp_id = st.text_input("Workflow ID", value=f"P-{len(st.session_state[cosmic_key])+1:02d}")
-                cp_name = st.text_input("Workflow name")
+                cp_id = st.text_input("Workflow ID", value=f"P-{len(st.session_state[cosmic_key])+1:02d}", placeholder="e.g. P-01")
+                cp_name = st.text_input("Workflow name", placeholder="e.g. Submit user order")
                 ce1, ce2, ce3, ce4 = st.columns(4)
                 with ce1:
-                    val_e = st.number_input("Inputs", min_value=0, value=12)
+                    val_e = st.number_input("Inputs", min_value=0, value=12, placeholder="e.g. 4")
                 with ce2:
-                    val_x = st.number_input("Outputs", min_value=0, value=10)
+                    val_x = st.number_input("Outputs", min_value=0, value=10, placeholder="e.g. 3")
                 with ce3:
-                    val_r = st.number_input("Reads", min_value=0, value=8)
+                    val_r = st.number_input("Reads", min_value=0, value=8, placeholder="e.g. 2")
                 with ce4:
-                    val_w = st.number_input("Saves", min_value=0, value=6)
+                    val_w = st.number_input("Saves", min_value=0, value=6, placeholder="e.g. 1")
                 if st.form_submit_button("Add workflow", icon=":material/add:", type="secondary"):
-                    if cp_name.strip():
+                    if not cp_name.strip() or val_e is None or val_x is None or val_r is None or val_w is None:
+                        st.error("Please enter a workflow name and counts before adding it.")
+                    else:
                         st.session_state[cosmic_key].append({
-                            "process_id": cp_id.strip(),
+                            "process_id": cp_id.strip() or f"P-{len(st.session_state[cosmic_key])+1:02d}",
                             "name": cp_name.strip(),
                             "entries": int(val_e),
                             "exits": int(val_x),
@@ -229,22 +273,24 @@ def render_effort_estimator_page() -> None:
             st.dataframe(df_conf, width="stretch", hide_index=True)
 
             with st.form(f"add_pert_form_{pid}"):
-                pt_id = st.text_input("Task ID", value=f"WBS-{len(st.session_state[pert_key])+1:02d}")
-                pt_name = st.text_input("Task description")
-                pt_cat = st.selectbox("Team area", ["Architecture", "Backend", "Frontend", "Security", "QA", "DevOps"])
+                pt_id = st.text_input("Task ID", value=f"WBS-{len(st.session_state[pert_key])+1:02d}", placeholder="e.g. WBS-01")
+                pt_name = st.text_input("Task description", placeholder="e.g. Design database and API routes")
+                pt_cat = st.selectbox("Team area", ["Architecture", "Backend", "Frontend", "Security", "QA", "DevOps"], placeholder="Choose team area")
                 co1, co2, co3 = st.columns(3)
                 with co1:
-                    po = st.number_input("Best-case hours", min_value=1.0, value=200.0, step=50.0)
+                    po = st.number_input("Best-case hours", min_value=1.0, value=200.0, step=50.0, placeholder="e.g. 120")
                 with co2:
-                    pm = st.number_input("Usual hours", min_value=1.0, value=320.0, step=50.0)
+                    pm = st.number_input("Usual hours", min_value=1.0, value=320.0, step=50.0, placeholder="e.g. 200")
                 with co3:
-                    pp = st.number_input("Worst-case hours", min_value=1.0, value=500.0, step=50.0)
+                    pp = st.number_input("Worst-case hours", min_value=1.0, value=500.0, step=50.0, placeholder="e.g. 340")
                 if st.form_submit_button("Add task", icon=":material/add:", type="secondary"):
-                    if po > pm or pm > pp:
+                    if po is None or pm is None or pp is None:
+                        st.error("Please enter best-case, usual, and worst-case hours before adding.")
+                    elif po > pm or pm > pp:
                         st.error("Check the order of hours: Best-case <= Usual <= Worst-case.")
-                    elif pt_name.strip():
+                    elif pt_name.strip() and pt_cat:
                         st.session_state[pert_key].append({
-                            "task_id": pt_id.strip(),
+                            "task_id": pt_id.strip() or f"WBS-{len(st.session_state[pert_key])+1:02d}",
                             "name": pt_name.strip(),
                             "category": pt_cat,
                             "optimistic": float(po),
@@ -253,11 +299,22 @@ def render_effort_estimator_page() -> None:
                         })
                         st.rerun()
                     else:
-                        st.error("Please type a task description before adding it.")
+                        st.error("Please type a task description and choose a team area before adding it.")
+
+    if input_kloc is None or selected_mode is None:
+        st.info("Enter your estimated code size and system complexity above to compute work and schedule estimates.")
+        def _on_next_missing() -> bool:
+            st.warning("Enter an estimated code size and system complexity before moving to Step 5.")
+            return False
+        render_step_footer("how-big-how-long", on_before_next=_on_next_missing)
+        return
+
+    cocomo_res = calculate_cocomo(float(input_kloc), selected_mode)
 
     # Final synchronized metrics
+    eff_lang_final = target_lang or pref_lang
     fp_result = calculate_function_points(comp_inputs, gsc_ratings)
-    target_kloc = fp_result.kloc_by_language.get(target_lang, 20.0)
+    target_kloc = fp_result.kloc_by_language.get(eff_lang_final, 20.0)
     fp_effort_pm = calculate_cocomo(max(0.5, target_kloc), selected_mode).effort_pm
     cosmic_res = calculate_cosmic_ffp(
         st.session_state[cosmic_key],
@@ -310,9 +367,9 @@ def render_effort_estimator_page() -> None:
         markers=True,
         title="How work grows as software gets bigger",
         color_discrete_sequence=[
-            PALETTE["green_400"] if is_dark else PALETTE["green_800"],
-            PALETTE["green_600"],
-            PALETTE["green_200"] if is_dark else PALETTE["green_400"],
+            PALETTE["dark_primary"] if is_dark else PALETTE["teal_800"],
+            PALETTE["dark_primary_hover"] if is_dark else PALETTE["teal_600"],
+            PALETTE["teal_400"] if is_dark else PALETTE["teal_hover"],
         ],
     )
     render_plotly_chart(fig_cocomo, height=350)
