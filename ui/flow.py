@@ -32,7 +32,7 @@ HOME_STEP = StepInfo(
         "Answer a few simple questions about your idea to choose how to build it, "
         "estimate time and money, check risks, and download a clear report."
     ),
-    module_chip="VTU 24CS51 · Modules 1–5 (CO1–CO5)",
+    module_chip="24CS51 · Modules 1–5 (CO1–CO5)",
     formula_note="Integrated software engineering decision-support workflow.",
     icon="compass",
     material_icon=":material/explore:",
@@ -287,13 +287,13 @@ def summarize_business_answer(biz_res: Any, discount_rate: float, currency: str 
         else "after the 5-year window"
     )
     if biz_res.is_financially_viable:
-        headline = f"Yes, this project pays off ({npv_str} net value)"
+        headline = f"Yes, this project pays off ({npv_str} net value in today's money)"
         detail = (
             f"Using a {discount_rate:.1f}% yearly discount rate, the project earns back its upfront cost "
             f"{pb_str} with a {biz_res.roi_pct:.1f}% simple return."
         )
         return headline, detail, "ok"
-    headline = f"Careful: costs outweigh returns right now ({npv_str})"
+    headline = f"Careful: costs outweigh returns right now ({npv_str} net value in today's money)"
     detail = (
         f"At a {discount_rate:.1f}% discount rate, expected five-year earnings fall short of costs "
         f"(payback {pb_str}). Check expenses or expected benefits under More options."
@@ -330,14 +330,20 @@ def summarize_report_answer(
     biz_res: Any,
     qual_res: Any,
     currency: str = "INR",
+    scenario_res: Any = None,
 ) -> Tuple[str, str, str]:
     """Generate plain-language final report executive synthesis for Step 8."""
     name = str(project.get("name", "Your project"))
     npv_str = format_currency(biz_res.npv, currency=currency, compact=True)
     headline = f"Your project plan for {name} is ready"
+    value_part = f"Net value in today's money: {npv_str}. "
+    if scenario_res is not None:
+        exp_str = format_currency(scenario_res.expected_npv, currency=currency, compact=True)
+        value_part += f"Expected net value after risk: {exp_str}. "
     detail = (
         f"Suggested way of working: {advisor_res.top_model.model_name}. "
         f"Estimated effort: {cocomo_res.effort_pm:.1f} person-months. "
-        f"Net 5-year value: {npv_str}. Quality target: {qual_res.overall_index:.2f} out of 5."
+        f"{value_part}"
+        f"Quality target: {qual_res.overall_index:.2f} out of 5."
     )
     return headline, detail, "ok"

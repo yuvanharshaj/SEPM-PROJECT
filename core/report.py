@@ -1,7 +1,7 @@
 """Consolidated Project Report Generator (PDF & CSV).
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Modules 1-5:
+    24CS51 Software Engineering & Project Management - Modules 1-5:
     Consolidated decision-support synthesis uniting Process Selection (M1),
     Agile Sprint Planning (M2), Project Evaluation & Business Case (M3),
     Effort Estimation (COCOMO, FPA, COSMIC, PERT) & Risk Management (M4),
@@ -77,12 +77,12 @@ class _NumberedCanvas(canvas.Canvas):
 
     def _draw_footer(self, page_count: int):
         self.saveState()
-        self.setStrokeColor(colors.HexColor("#C7E9A5"))
+        self.setStrokeColor(colors.HexColor("#DDE5E3"))
         self.setLineWidth(0.6)
         self.line(20 * mm, 15 * mm, A4[0] - 20 * mm, 15 * mm)
         self.setFont(FONT_NAME, 8)
-        self.setFillColor(colors.HexColor("#2E5D2C"))
-        self.drawString(20 * mm, 10.5 * mm, "ProcessCompass - VTU 24CS51 Decision-Support Report")
+        self.setFillColor(colors.HexColor("#0F766E"))
+        self.drawString(20 * mm, 10.5 * mm, "ProcessCompass - 24CS51 Decision-Support Report")
         self.drawRightString(
             A4[0] - 20 * mm,
             10.5 * mm,
@@ -163,10 +163,10 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
     proj = report_data.get("project", {})
     write_row(["# ProcessCompass Project Evaluation Summary"])
     write_row(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
-    write_row(["Syllabus Mapping", "VTU 24CS51 Software Engineering & Project Management"])
+    write_row(["Syllabus Mapping", "24CS51 Software Engineering & Project Management"])
     write_row(["Currency", f"{currency} ({sym})"])
     write_row([])
-    write_row(["[1. PROJECT SETUP & CONSTRAINTS (VTU MODULE 3)]"])
+    write_row(["[1. PROJECT SETUP & CONSTRAINTS (MODULE 3)]"])
     write_row(["Project Name", proj.get("name", "N/A")])
     write_row(["Description", proj.get("description", "N/A")])
     write_row(["Team Size (Persons)", proj.get("team_size", 0)])
@@ -181,7 +181,7 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
 
     # 2. Process Model Advisor
     advisor = report_data.get("advisor", {})
-    write_row(["[2. PROCESS MODEL ADVISOR (VTU MODULE 1)]"])
+    write_row(["[2. PROCESS MODEL ADVISOR (MODULE 1)]"])
     write_row(["Rank", "Model Name", "Score", "Percentage (%)", "Suitability"])
     for m in advisor.get("ranked_models", []):
         write_row([
@@ -195,7 +195,7 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
 
     # 3. Agile Lab
     agile = report_data.get("agile", {})
-    write_row(["[3. AGILE LAB & SPRINT RELEASE PLAN (VTU MODULE 2)]"])
+    write_row(["[3. AGILE LAB & SPRINT RELEASE PLAN (MODULE 2)]"])
     write_row(["Backlog Story Points", agile.get("total_story_points", "N/A")])
     write_row(["Team Velocity (Points/Sprint)", agile.get("team_velocity", "N/A")])
     write_row(["Sprint Length (Weeks)", agile.get("sprint_length_weeks", "N/A")])
@@ -209,7 +209,7 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
     fp = report_data.get("fp", {})
     cosmic = report_data.get("cosmic", {})
     pert = report_data.get("pert", {})
-    write_row(["[4. EFFORT ESTIMATION & SIZING (VTU MODULE 4 & 5)]"])
+    write_row(["[4. EFFORT ESTIMATION & SIZING (MODULE 4 & 5)]"])
     write_row(["Metric", "Value"])
     write_row(["COCOMO Mode", cocomo.get("mode", "N/A")])
     write_row(["Estimated KLOC", cocomo.get("kloc", "N/A")])
@@ -230,7 +230,7 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
 
     # 5. Risk Register
     risks = report_data.get("risks", {})
-    write_row(["[5. RISK REGISTER & RMMM PLAN (VTU MODULE 4)]"])
+    write_row(["[5. RISK REGISTER & RMMM PLAN (MODULE 4)]"])
     write_row(["Total Risks", risks.get("total_risks", 0)])
     write_row([f"Total Risk Exposure ({sym})", _format_pdf_currency(risks.get("total_exposure", 0.0), currency=currency)])
     write_row(["Risk ID", "Category", "Description", "Probability", f"Impact Cost ({sym})", f"Exposure ({sym})", "Severity", "Mitigation"])
@@ -251,16 +251,16 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
     biz = report_data.get("business_case", {})
     scenario = report_data.get("scenario", {})
     radr = report_data.get("radr", {})
-    write_row(["[6. BUSINESS CASE & ECONOMIC FEASIBILITY (VTU MODULE 3)]"])
+    write_row(["[6. BUSINESS CASE & ECONOMIC FEASIBILITY (MODULE 3)]"])
     write_row(["Metric", "Value"])
     write_row([f"Initial Investment ({sym})", _format_pdf_currency(biz.get("initial_investment", 0), currency=currency)])
     write_row(["Discount Rate (%)", biz.get("discount_rate_pct", 0)])
-    write_row([f"Net Present Value (NPV) ({sym})", _format_pdf_currency(biz.get("npv", 0), currency=currency)])
+    write_row([f"Net value in today's money ({sym})", _format_pdf_currency(biz.get("npv", 0), currency=currency)])
     write_row(["Simple ROI (%)", biz.get("roi_pct", 0)])
     write_row(["Payback Period (Years)", biz.get("payback_period_years", "N/A")])
     write_row(["Financial Viability", "VIABLE" if biz.get("is_financially_viable") else "UNVIABLE"])
     if scenario:
-        write_row([f"Expected NPV (EMV) ({sym})", _format_pdf_currency(scenario.get("expected_npv", 0), currency=currency)])
+        write_row([f"Expected net value after risk ({sym})", _format_pdf_currency(scenario.get("expected_npv", 0), currency=currency)])
         write_row(["Expected ROI (%)", scenario.get("expected_roi_pct", "N/A")])
         write_row([f"NPV Standard Deviation ({sym})", _format_pdf_currency(scenario.get("npv_standard_deviation", 0), currency=currency)])
     if radr:
@@ -270,7 +270,7 @@ def generate_consolidated_csv(report_data: Dict[str, Any], currency: str = "INR"
 
     # 7. Quality Scorecard
     quality = report_data.get("quality", {})
-    write_row(["[7. MCCALL QUALITY SCORECARD (VTU MODULE 5)]"])
+    write_row(["[7. MCCALL QUALITY SCORECARD (MODULE 5)]"])
     write_row(["Overall McCall Quality Index", f"{quality.get('overall_index', 0)} / 5.0"])
     write_row(["Overall Compliance (%)", f"{quality.get('overall_percentage', 0)}%"])
     write_row(["Factor", "Category", "Rating (1-5)"])
@@ -301,7 +301,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
         fontName=FONT_NAME_BOLD,
         fontSize=15.5,
         leading=20,
-        textColor=colors.HexColor("#1B3B1A"),
+        textColor=colors.HexColor("#12272B"),
         spaceAfter=2,
     )
     subtitle_style = ParagraphStyle(
@@ -310,7 +310,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
         fontName=FONT_NAME,
         fontSize=8,
         leading=11,
-        textColor=colors.HexColor("#2E5D2C"),
+        textColor=colors.HexColor("#4B6166"),
         spaceAfter=8,
     )
     h2_style = ParagraphStyle(
@@ -319,7 +319,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
         fontName=FONT_NAME_BOLD,
         fontSize=10.5,
         leading=14,
-        textColor=colors.HexColor("#2E5D2C"),
+        textColor=colors.HexColor("#0F766E"),
         spaceBefore=10,
         spaceAfter=4,
         keepWithNext=True,
@@ -330,7 +330,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
         fontName=FONT_NAME,
         fontSize=8,
         leading=11,
-        textColor=colors.HexColor("#1B3B1A"),
+        textColor=colors.HexColor("#12272B"),
         alignment=TA_LEFT,
     )
     cell_right = ParagraphStyle(
@@ -352,7 +352,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
         "HdrLeft",
         parent=cell_left,
         fontName=FONT_NAME_BOLD,
-        textColor=colors.HexColor("#F3FBE6"),
+        textColor=colors.HexColor("#FFFFFF"),
     )
     hdr_right = ParagraphStyle(
         "HdrRight",
@@ -367,9 +367,9 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
 
     def _table_style(numeric_cols: List[int] | None = None) -> TableStyle:
         cmds = [
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B3B1A")),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F3FBE6")]),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C7E9A5")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F766E")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F6F8F7")]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#DDE5E3")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("LEFTPADDING", (0, 0), (-1, -1), 5),
             ("RIGHTPADDING", (0, 0), (-1, -1), 5),
@@ -388,11 +388,11 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
     elements.append(_p("ProcessCompass: Project Planning Report", title_style))
     elements.append(
         _p(
-            f"VTU 24CS51 Software Engineering & Project Management  |  Author: YUVAN HARSHAJ  |  {datetime.now().strftime('%d %b %Y, %H:%M')}",
+            f"24CS51 Software Engineering & Project Management  |  Author: YUVAN HARSHAJ  |  {datetime.now().strftime('%d %b %Y, %H:%M')}",
             subtitle_style,
         )
     )
-    elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#2E5D2C"), spaceAfter=8))
+    elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#0F766E"), spaceAfter=8))
 
     proj = report_data.get("project", {})
 
@@ -426,9 +426,9 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
     ]
     t_proj = Table(proj_table_data, colWidths=[105, 135, 105, 135])
     t_proj.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#F3FBE6")),
-        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#F3FBE6")),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C7E9A5")),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#F6F8F7")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#F6F8F7")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#DDE5E3")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING", (0, 0), (-1, -1), 5),
         ("RIGHTPADDING", (0, 0), (-1, -1), 5),
@@ -572,9 +572,9 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
     biz_rows = [
         [_p("Metric", hdr_left), _p("Base Case", hdr_right), _p("Metric", hdr_left), _p("Risk-Adjusted", hdr_right)],
         [
-            _p("Net Present Value (NPV)", cell_bold_left),
+            _p("Net value in today's money", cell_bold_left),
             _p(_format_pdf_currency(biz.get("npv", 0), currency=currency), cell_right),
-            _p("Expected NPV (EMV)", cell_bold_left),
+            _p("Expected net value after risk", cell_bold_left),
             _p(_format_pdf_currency(scenario.get("expected_npv", 0), currency=currency), cell_right),
         ],
         [
@@ -625,7 +625,7 @@ def generate_consolidated_pdf(report_data: Dict[str, Any], currency: str = "INR"
 
     t_qual = Table(q_rows, colWidths=[142, 80, 86, 172], repeatRows=1)
     q_style = _table_style(numeric_cols=[1, 2])
-    q_style.add("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#C7E9A5"))
+    q_style.add("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E3F4F1"))
     t_qual.setStyle(q_style)
     elements.append(t_qual)
 

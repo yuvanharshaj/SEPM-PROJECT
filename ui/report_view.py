@@ -56,17 +56,17 @@ def render_report_page() -> None:
     with st.spinner("Working on it... building your report"):
         advisor_res = evaluate_models(active)
         sp_defaults = get_default_sprint_params(active)
-        backlog_pts = float(st.session_state.get(f"sp_backlog_{pid}", sp_defaults["backlog_points"]))
-        velocity = float(st.session_state.get(f"sp_vel_{pid}", sp_defaults["velocity"]))
-        sprint_weeks = int(st.session_state.get(f"sp_len_{pid}", sp_defaults["sprint_weeks"]))
+        backlog_pts = float(st.session_state.get(f"sp_backlog_{pid}") or sp_defaults["backlog_points"])
+        velocity = float(st.session_state.get(f"sp_vel_{pid}") or sp_defaults["velocity"])
+        sprint_weeks = int(st.session_state.get(f"sp_len_{pid}") or sp_defaults["sprint_weeks"])
         agile_plan = calculate_sprint_plan(
             backlog_points=backlog_pts,
             velocity_per_sprint=velocity,
             sprint_length_weeks=sprint_weeks,
         )
 
-        kloc_val = float(active.get("kloc", 24.0))
-        mode_val = active.get("cocomo_mode", "semi-detached")
+        kloc_val = max(0.5, float(active.get("kloc") or 24.0))
+        mode_val = active.get("cocomo_mode") or "semi-detached"
         cocomo_res = calculate_cocomo(kloc_val, mode_val)
 
         fp_comps = active.get("fp_components") or {
@@ -86,10 +86,11 @@ def render_report_page() -> None:
 
         cosmic_data = st.session_state.get(f"cosmic_processes_{pid}", get_default_cosmic_processes(active))
         prod_hrs = float(st.session_state.get(f"cosmic_prod_{pid}", 12.0))
+        team_cnt = max(1, int(active.get("team_size") or 10))
         cosmic_res = calculate_cosmic_ffp(
             cosmic_data,
             productivity_hours_per_cfp=prod_hrs,
-            team_size=int(active.get("team_size", 10)),
+            team_size=team_cnt,
         )
 
         pert_tasks = st.session_state.get(f"pert_tasks_{pid}", get_default_pert_tasks(active))
@@ -161,7 +162,15 @@ def render_report_page() -> None:
         pdf_kb = len(pdf_bytes) / 1024.0
         csv_kb = len(csv_text.encode("utf-8")) / 1024.0
 
-    headline, detail, tone = summarize_report_answer(active, advisor_res, cocomo_res, biz_res, qual_res, curr)
+    headline, detail, tone = summarize_report_answer(
+        active,
+        advisor_res,
+        cocomo_res,
+        biz_res,
+        qual_res,
+        curr,
+        scenario_res=scenario_res,
+    )
     render_answer_card(
         slug="get-report",
         icon="file-check",
@@ -202,9 +211,14 @@ def render_report_page() -> None:
     with m2:
         render_metric_card("Work needed", f"{cocomo_res.effort_pm:.1f} person-months", icon="clock", delta=f"{cocomo_res.duration_months:.1f} months")
     with m3:
-        render_metric_card("Expected risk cost", format_currency(risk_summary.total_exposure, currency=curr, compact=True), icon="shield-alert", delta=f"{risk_summary.total_risks} listed")
+        render_metric_card("Net value in today's money", format_currency(biz_res.npv, currency=curr, compact=True), icon="trending-up", delta=f"{biz_res.roi_pct:.1f}% simple return")
     with m4:
-        render_metric_card("Expected net value", format_currency(scenario_res.expected_npv, currency=curr, compact=True), icon="trending-up")
+        render_metric_card(
+            "Expected net value after risk",
+            format_currency(scenario_res.expected_npv, currency=curr, compact=True),
+            icon="shield-alert",
+            delta=f"Risk exposure: {format_currency(risk_summary.total_exposure, currency=curr, compact=True)}",
+        )
 
     st.markdown("## Summary tables")
     c_sec1, c_sec2 = st.columns(2)
