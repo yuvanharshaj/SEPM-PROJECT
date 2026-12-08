@@ -6,7 +6,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.67.0-2E5D2C?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![pytest](https://img.shields.io/badge/pytest-Passing%20(59%2F59)-5B8F43?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![pytest](https://img.shields.io/badge/pytest-Passing%20(73%2F73)-5B8F43?style=flat&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Curriculum](https://img.shields.io/badge/VTU%20Syllabus-24CS51%20SEPM-1B3B1A.svg)](https://vtu.ac.in/)
 
@@ -48,54 +48,31 @@ Software project failures frequently originate from premature process model sele
 - Benchmarks quality posture across **McCall's 11-factor software quality model**.
 - Compiles consolidated executive summaries downloadable in **PDF** and **CSV** formats.
 
-The interface uses a **green glass design system** across both **light and dark modes**: soft sage frosted surfaces with hairline borders, a dark-green top pill navigation bar (`st.navigation(position="top")`), tabular numerals, INR (₹) / USD ($) / EUR (€) formatting, subtle CSS transitions (respecting `prefers-reduced-motion`), and responsive layouts tested from **320px** mobile viewports up to **2560px** desktop displays.
+The interface uses a guided **7-step workflow** (`st.navigation(position="hidden")` paired with an interactive numbered step bar) on a bright solid sage-green palette in light mode and forest-green surfaces in dark mode. Every step puts plain-language summary answers first, hides optional advanced controls under expandable sections (`More options`), supports a **"Show academic details"** switch in `"Project and settings"` for VTU Module/CO tags and formulas, uses tabular numerals and INR (`₹`) / USD (`$`) / EUR (`€`) formatting, honors `prefers-reduced-motion`, and responds cleanly from `320px` mobile screens to `2560px` desktop monitors.
 
 ---
 
 ## Key Features
 
-1. **Setup (Project Setup & Workspace Configuration)**:
-   - Zero-configuration SQLite storage with isolated private visitor workspaces (`?ws=`) and read-only shared sample templates (copy-on-edit).
-   - Comprehensive administrative inputs: Team size, duration, budget, requirement volatility, customer involvement, and risk tolerance.
-   - 3 preloaded VTU benchmark reference projects: **College ERP System**, **Mobile Banking App**, and **Embedded IoT Medical Device**.
-   - Currency selector (INR ₹, USD $, EUR €) with Indian digit grouping (`12,34,567`) and compact lakh/crore KPI display.
-
-2. **Process (Process Model Advisor)**:
-   - Multi-criteria weighted decision engine evaluating **Waterfall, Incremental, Evolutionary/Spiral, Scrum, XP, and Unified Process (UP)**.
-   - Interactive importance weight adjustment table with live Plotly horizontal suitability rankings.
-   - Plain-English comparative justifications detailing why the recommended model succeeded and technical friction points for lower-scoring lifecycles.
-
-3. **Agile (Agile Lab & Iteration Studio)**:
-   - **Methodology Matrix**: Comparative breakdown across 7 agile models (**Scrum, Extreme Programming, Kanban, Feature-Driven Development, DSDM, Adaptive Software Development, and Crystal**).
-   - **Sprint Release Planner**: Backlog story points, team velocity, and sprint cadence generating sprint counts, milestone dates, and an interactive burndown chart.
-   - **Cost of Change Analyzer**: Visualizes Barry Boehm's traditional exponential escalation versus Kent Beck's flattened agile curve enabled by continuous integration and automated test suites.
-
-4. **Estimate (Multi-Dimensional Effort & Size Estimator)**:
-   - **Boehm's Basic COCOMO**: Organic, Semi-detached, and Embedded modes computing Effort (PM), Nominal Duration (Months), Average Staffing, and Productivity (LOC/PM).
-   - **Albrecht's Function Point Analysis (FPA)**: 5 Information Domain Elements (EI, EO, EQ, ILF, EIF) weighted across Low/Average/High complexities, adjusted by 14 General System Characteristics (VAF).
-   - **Language Gear Factors**: Automatic size translation across Python, Java, C++, C#, JavaScript, TypeScript, C, SQL, and Assembly.
-   - **COSMIC Full Function Points (FFP - ISO/IEC 19761)**: Identifies Entries ($E$), Exits ($X$), Reads ($R$), and Writes ($W$) across functional processes converted to effort via delivery productivity.
-   - **Bottom-Up Three-Point (PERT) Analysis**: Statistical WBS decomposition computing expected effort $E = (O + 4M + P)/6$, combined standard deviation, variance, and 68%, 90%, and 95% confidence intervals.
-
-5. **Risk (Risk Register & Exposure Engine)**:
-   - Formal Risk Table capturing Category, Probability ($P \in [0, 1]$), Impact Cost ($I$), and Mitigation action plans.
-   - Quantitative Risk Exposure ($RE = P \times I$) with descending priority ranking.
-   - Interactive 2D bubble scatter plot and a $3 \times 3$ Likelihood vs Consequence grid.
-
-6. **Business (Business Case & Economic Feasibility)**:
-   - Multi-year capital budgeting evaluating Discounted Cash Flows (DCF), Net Present Value (NPV), and Simple / Discounted Return on Investment (ROI).
-   - Linear interpolation of fractional break-even Payback Period.
-   - **Scenario Risk Evaluation**: Weights Optimistic, Most Likely, and Pessimistic cash flows to determine Expected NPV (EMV) and NPV standard deviation.
-   - **Risk-Adjusted Discount Rate (RADR)**: Evaluates project hurdle resilience under custom technological risk premiums.
-
-7. **Quality (McCall's Software Quality Scorecard)**:
-   - 11-factor compliance checklist across **Product Operation** (Correctness, Reliability, Efficiency, Integrity, Usability), **Product Revision** (Maintainability, Flexibility, Testability), and **Product Transition** (Portability, Reusability, Interoperability).
-   - Polar radar chart benchmarking project quality posture against industry targets.
-   - Automated SQA audit grade and prioritized remediation directives.
-
-8. **Report (Consolidated Executive Synthesis)**:
-   - Unified executive reporting dashboard uniting all analytical engines.
-   - One-click publication-grade **PDF Report Generation** (built with ReportLab with DejaVu Sans TrueType typography for native ₹ rendering) and raw **CSV Dataset Export**.
+0. **Start here (`home`)**:
+   - Friendly launch screen explaining the 7-step flow with a single **Start planning** action and three clickable sample project cards (**College ERP System**, **Mobile Banking App**, **Embedded IoT Medical Device**).
+1. **Step 1 — About your project (Setup)**:
+   - Isolated SQLite workspaces (`?ws=`) and read-only shared sample templates (copy-on-edit).
+   - Main inputs for project name, team size, duration, budget (`INR ₹`, `USD $`, `EUR €`), and plan stability; full driver options, custom project creation, and reset controls under `More options`.
+2. **Step 2 — Pick a method (Process Model Advisor)**:
+   - Weighted evaluation across **Waterfall, Incremental, Evolutionary/Spiral, Scrum, XP, and Unified Process (UP)** with plain-English recommendations and interactive rankings.
+3. **Step 3 — Work in sprints (Agile Lab)**:
+   - Sprint count and target release forecasting with an interactive burndown chart; 7 agile frameworks taxonomy and Boehm vs. Beck Cost-of-Change curves under `More options`.
+4. **Step 4 — How big and how long? (Effort Estimate)**:
+   - Parametric sizing with **Boehm's Basic COCOMO**, plus **Albrecht's FPA** (with language conversion), **COSMIC FFP (ISO/IEC 19761)**, and **Bottom-Up Three-Point (PERT)** inside `More options`.
+5. **Step 5 — What could go wrong? (Risk Register)**:
+   - Risk table capturing likelihood, financial cost, expected exposure ($RE = P \times I$), mitigation plans, interactive scatter plot, and consequence heatmap.
+6. **Step 6 — Is it worth it? (Business Case)**:
+   - 5-year discounted cash flows, Net Present Value (NPV), ROI, payback horizon, Scenario EMV, and Risk-Adjusted Discount Rate (RADR).
+7. **Step 7 — How good will it be? (Quality Scorecard)**:
+   - 11-factor McCall compliance sliders with an animated score ring gauge and polar radar comparison chart.
+8. **Step 8 — Get your report (Consolidated Report)**:
+   - Combined summary of steps 1 to 7 with one-click **PDF** (ReportLab + DejaVu Sans `₹`) and sanitized **CSV** downloads.
 
 ---
 
@@ -202,14 +179,14 @@ SEPM-PROJECT/
 │       └── ci.yml                 # pytest, pip-audit, and Bandit CI security pipeline
 ├── .gitignore                     # Git ignore rules for Python, SQLite, secrets & environments
 ├── .streamlit/
-│   └── config.toml                # Green glass light/dark themes, XSRF, CORS & client hardening
+│   └── config.toml                # Solid green light/dark themes, XSRF, CORS & client hardening
 ├── LICENSE                        # MIT License
 ├── README.md                      # Project overview and usage guide
 ├── SECURITY.md                    # Threat model, 20-point security audit table & disclosure policy
 ├── requirements.txt               # Pinned runtime dependencies
 ├── run.bat                        # Windows automated launcher
 ├── run.sh                         # Linux/macOS automated launcher
-├── app.py                         # Application entrypoint with st.navigation(position="top") & error boundary
+├── app.py                         # Application entrypoint with st.navigation(position="hidden") & error boundary
 │
 ├── core/                          # Pure algorithmic computation engines (zero UI dependencies)
 │   ├── __init__.py                # Package exports
@@ -237,21 +214,25 @@ SEPM-PROJECT/
 │   ├── __init__.py
 │   └── samples.py                 # College ERP, Mobile Banking App, Embedded IoT Medical Device
 │
-├── ui/                            # Streamlit presentation views & UI controllers
+├── ui/                            # Streamlit presentation views & guided flow controllers
 │   ├── __init__.py
-│   ├── theme.py                   # Green glass CSS design system, light/dark tokens & Plotly theme
-│   ├── components.py              # Header popover, workspaces, SVG score ring, bars & wrapped tables
-│   ├── project_setup.py           # Setup page view & benchmark selection
-│   ├── model_advisor.py           # Process page view & weight customizers
-│   ├── agile_lab.py               # Agile page view, sprint burndown & cost curves
-│   ├── effort_estimator.py        # Estimate page view (COCOMO, FPA, COSMIC, PERT)
-│   ├── risk_register.py           # Risk page view, exposure table & scatter plot
-│   ├── business_case.py           # Business page view, DCF, scenario EMV & RADR
-│   ├── quality_scorecard.py       # Quality page view, 11-factor checklist & radar chart
-│   └── report_view.py             # Report page view & rate-limited download controls
+│   ├── theme.py                   # Solid light/dark green design tokens, CSS motion & Plotly theme
+│   ├── icons.py                   # 10 unified duotone inline SVG icons (24px grid) + checkmarks
+│   ├── flow.py                    # 7-step registry, plain-language copy & answer card summaries
+│   ├── components.py              # Header popover, step bar, answer cards, wrapped tables & state
+│   ├── home.py                    # Start here welcome page and sample project cards
+│   ├── project_setup.py           # Step 1: About your project (Setup)
+│   ├── model_advisor.py           # Step 2: Pick a method (Process Model Advisor)
+│   ├── agile_lab.py               # Step 3: Work in sprints (Agile Lab)
+│   ├── effort_estimator.py        # Step 4: How big and how long? (COCOMO, FPA, COSMIC, PERT)
+│   ├── risk_register.py           # Step 5: What could go wrong? (Risk Register)
+│   ├── business_case.py           # Step 6: Is it worth it? (Business Case)
+│   ├── quality_scorecard.py       # Step 7: How good will it be? (Quality Scorecard)
+│   └── report_view.py             # Step 8: Get your report (PDF & CSV exports)
 │
 ├── docs/                          # Project documentation & graphical assets
 │   └── screenshots/               # Light, dark, and responsive mobile application screenshots
+│       ├── 00_home.png
 │       ├── 01_project_setup.png
 │       ├── 02_model_advisor.png
 │       ├── 03_effort_estimator.png
@@ -264,20 +245,21 @@ SEPM-PROJECT/
 │       ├── mobile_navigation.png
 │       └── mobile_estimate.png
 │
-└── tests/                         # Automated test suite (59 tests: 43 unit + 8 security + 8 UI smoke)
+└── tests/                         # Automated test suite (73 tests)
     ├── test_advisor.py            # Lifecycle scoring & weights validation
     ├── test_agile.py              # Agile models, sprint planning & cost curves
     ├── test_business_case.py      # NPV, ROI, Payback, Scenario EMV & RADR tests
     ├── test_cocomo.py             # Boehm equations & mode coefficient verification
     ├── test_cosmic.py             # COSMIC data movements & hours/PM conversion
     ├── test_db.py                 # SQLite DDL, preloading, ownership & deletion rules
+    ├── test_flow.py               # Guided step flow order, Back/Next & plain-language summaries
     ├── test_function_points.py    # Albrecht UFP, VAF boundaries & language factors
     ├── test_pert.py               # Three-point expected effort & confidence intervals
     ├── test_quality.py            # McCall 11-factor taxonomy & MQI indexing
-    ├── test_report.py             # Automated ReportLab PDF & CSV compilation
+    ├── test_report.py             # Automated ReportLab A4 PDF & CSV compilation
     ├── test_risk.py               # Risk Exposure (P x I) & matrix categorization
     ├── test_security.py           # SQLi, XSS, CSV injection, isolation, quotas & validation tests
-    └── test_ui_smoke.py           # AppTest UI smoke tests across all 8 pages & 3 projects
+    └── test_ui_smoke.py           # AppTest smoke tests across Home + 8 steps (samples & empty workspace)
 ```
 
 ---
@@ -305,40 +287,12 @@ chmod +x run.sh
 
 ---
 
-## How to Use (Step-by-Step Walkthrough)
+## How to Use (Guided 7-Step Walkthrough)
 
-Follow this 7-step walkthrough using the preloaded **"College ERP System"** sample project:
-
-1. **Step 1: Inspect Project Constraints (Setup)**
-   - Click **Setup** in the top navigation bar.
-   - Select **College ERP System** using the right-aligned header popover (`College ERP System · INR`).
-   - Review team size (10 staff), duration (11 months), allocated budget (₹79,00,000 / ₹79.0 L), and requirement stability (Medium).
-2. **Step 2: Recommend an Optimal Lifecycle (Process)**
-   - Navigate to **Process**.
-   - Inspect the ranked compatibility chart. Observe **Incremental** (90.4% match) and **Scrum** (89.6% match) leading due to medium stability and moderate schedule pressure.
-   - Expand the lower-ranked lifecycles to inspect why models such as **Waterfall** (61.2%) face friction under evolving university workflows.
-3. **Step 3: Plan Agile Release Cadence (Agile)**
-   - Navigate to **Agile**.
-   - Under **Sprint planner**, review backlog story points (600) and velocity (25 points/sprint).
-   - Review the forecasted 24 sprints (48 weeks) and the interactive burndown chart.
-   - Inspect the **Cost of change** chart to analyze how continuous integration prevents exponential rework escalation.
-4. **Step 4: Estimate Project Effort & Sizing (Estimate)**
-   - Navigate to **Estimate**.
-   - In **COCOMO**, examine the 24.0 KLOC sizing under *Semi-detached* mode (105.4 PM / 16,869 hrs, 12.8 months).
-   - In **Function points**, review the 5 information domain counts and 14 GSC ratings yielding 469 AFP (114.2 PM).
-   - In **COSMIC FFP**, inspect the data movements ($E, X, R, W$) across functional processes yielding 1,220 CFP (91.5 PM / 14,640 hrs).
-   - In **PERT**, review the three-point task estimates yielding 105.8 PM (16,933 hrs) and the 90% confidence interval.
-5. **Step 5: Prioritize Software Risks (Risk)**
-   - Open **Risk**.
-   - Examine the 4 logged project risks (database pool exhaustion, grading rule changes, payment gateway delays, faculty adoption friction).
-   - Review calculated Risk Exposure (total ₹13.45 L) and inspect the 2D bubble scatter plot.
-6. **Step 6: Assess Capital Feasibility & Scenario Risk (Business)**
-   - Navigate to **Business**.
-   - Review 5-year cash inflows and 10% discount rate generating ₹52.17 L NPV, 126.6% simple ROI, and a 2.72-year payback period.
-   - Inspect **Scenario evaluation** to analyze Expected NPV (₹47.79 L) across Optimistic, Likely, and Pessimistic outcomes, and verify hurdle resilience under **Risk-adjusted discount rate**.
-7. **Step 7: Conduct Quality Audit & Export Executive Report (Report)**
-   - Check **Quality** to inspect the McCall Quality Index gauge (3.94 / 5.0) and the 11-factor radar chart.
-   - Navigate to **Report** and click **Download PDF report** or **Download CSV data** to export the consolidated synthesis.
+1. **Start here**: Open the app and click **Start planning**, or pick one of the three ready-made examples (**College ERP System**, **Mobile Banking App**, **Embedded IoT Medical Device**).
+2. **Header Settings (`Project and settings`)**: Open the top-right menu anytime to switch projects, switch currency (`INR ₹`, `USD $`, `EUR €`), copy your private workspace link (`?ws=...`), or toggle **Show academic details** to display VTU Module/CO chips and underlying equations.
+3. **Walk Steps 1 through 7**: Adjust the main controls at the top of each page (or expand **More options** for advanced sizing, 5-year projections, and McCall revision/transition ratings), read the plain-language **Answer card** first, and move forward with the bottom **Next** button (or jump directly via the top step bar).
+4. **Step 8 — Get your report**: Download the A4 **PDF report** or sanitized **CSV spreadsheet** containing the integrated synthesis across every module.
 
 ---
 
@@ -458,7 +412,7 @@ r_{\text{adjusted}} = r_{\text{base}} + r_{\text{premium}}, \quad \text{NPV}_{\t
 
 ## Automated Test Suite
 
-The test suite validates every empirical formula, boundary condition, database migration, security invariant, and Streamlit view across **59 automated tests** (43 unit tests + 8 security regression tests + 8 UI smoke tests):
+The test suite validates every calculation formula, guided workflow helper, database rule, security boundary, and Streamlit page across **73 automated tests**:
 
 ```bash
 python -m pytest tests/ -v
@@ -475,65 +429,63 @@ python -m pytest tests/ -v
 - `test_business_case.py`: Cash flow discounting, NPV, ROI, linear payback, scenario EMV, and RADR.
 - `test_quality.py`: McCall's 11-factor taxonomy, pillar averages, MQI score calculation.
 - `test_db.py`: SQLite DDL execution, sample preloading, ownership guards, and deletion locks.
+- `test_flow.py`: Guided 7-step ordering, Back/Next navigation targets, duotone SVG icon set, and plain-language answer generators.
 - `test_report.py`: Automated ReportLab A4 PDF compilation and CSV formatting.
-- `test_security.py`: SQLi literal storage, XSS escaping, CSV formula neutralization, workspace isolation, 30-day TTL cleanup, idempotent migration, rate limits, quotas, and strict input bounds.
-- `test_ui_smoke.py`: Streamlit `AppTest` verifying all 8 views render without exceptions across all benchmark projects.
+- `test_security.py`: SQLi literal storage, XSS escaping, CSV formula neutralization (preserving negative values), workspace isolation, 30-day TTL cleanup, idempotent migration, rate limits, quotas, and strict input bounds.
+- `test_ui_smoke.py`: Streamlit `AppTest` verifying Home and all 8 steps across all 3 samples and an empty workspace without exceptions.
 
 ---
 
 ## Visual Showcase & Screenshots
 
-### 1. Setup (Project Setup & Constraints)
-*Manage project scope, team size, volatility, and switch benchmark projects via header popover.*
+### Start Here (Home & Sample Cards)
+![Start Here View](docs/screenshots/00_home.png)
+
+---
+
+### 1. About your project (Setup)
 ![Setup View](docs/screenshots/01_project_setup.png)
 
 ---
 
-### 2. Process (Process Model Advisor)
-*Multi-criteria suitability scoring across Waterfall, Spiral, Scrum, XP, and UP with trade-off rationale.*
+### 2. Pick a method (Process Model Advisor)
 ![Process View](docs/screenshots/02_model_advisor.png)
 
 ---
 
-### 3. Agile (Agile Lab & Iteration Studio)
-*7-framework comparative taxonomy, release velocity burndown, and Beck's flattened cost curve.*
+### 3. Work in sprints (Agile Lab)
 ![Agile View](docs/screenshots/08_agile_lab.png)
 
 ---
 
-### 4. Estimate (Effort & Size Estimator)
-*Parametric estimation combining Basic COCOMO, Albrecht FPA, COSMIC FFP, and Bottom-Up PERT.*
+### 4. How big and how long? (Effort Estimate)
 ![Estimate View](docs/screenshots/03_effort_estimator.png)
 
 ---
 
-### 5. Risk (Risk Register & Exposure Matrix)
-*RMMM table logging, Risk Exposure ($RE = P \times I$), and interactive 2D bubble scatter plot.*
+### 5. What could go wrong? (Risk Register)
 ![Risk View](docs/screenshots/04_risk_register.png)
 
 ---
 
-### 6. Business (Business Case & Economic Feasibility)
-*5-Year cash flow forecasting, Net Present Value (NPV), Scenario EMV, and Risk-Adjusted Discount Rates.*
+### 6. Is it worth it? (Business Case)
 ![Business View](docs/screenshots/05_business_case.png)
 
 ---
 
-### 7. Quality (McCall's Quality Scorecard)
-*Audit across 11 McCall quality factors with an interactive polar radar chart.*
+### 7. How good will it be? (Quality Scorecard)
 ![Quality View](docs/screenshots/06_quality_scorecard.png)
 
 ---
 
-### 8. Report (Consolidated Executive Report)
-*Cross-module executive synthesis with one-click PDF and CSV download buttons.*
+### 8. Get your report (Consolidated Report)
 ![Report View](docs/screenshots/07_consolidated_report.png)
 
 ---
 
 ### Dark Mode
 
-*Green glass dark surface styling with high-contrast green accents (`#8FCF6A` / `#F3FBE6`).*
+*High-contrast dark green surfaces (`#102410` page, `#1B3B1A` cards) across every step.*
 ![Dark Mode Quality View](docs/screenshots/dark_quality_scorecard.png)
 
 ---

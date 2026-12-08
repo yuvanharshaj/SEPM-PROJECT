@@ -17,7 +17,7 @@ ProcessCompass provides zero-friction visitor sessions without accounts or passw
 | # | Control / Vulnerability Class | Status | Implementation & Verification Notes |
 |---|---|---|---|
 | 1 | SQL Injection | `FIXED` | Strict `?` parameter binding across `db/database.py`; dynamic `ORDER BY` restricted to `ALLOWED_ORDER_BY` allowlist; schema migration uses internal-only column checks (`# nosec B608`). |
-| 2 | Cross-Site Scripting (XSS) | `FIXED` | `html.escape()` applied to custom HTML cards, KPI metrics, SVG gauges, ranking bars, wrapped tables, and Plotly risk tooltips; XML/Paragraph escaping in `core/report.py`. |
+| 2 | Cross-Site Scripting (XSS) | `FIXED` | `html.escape()` applied to custom HTML answer cards, KPI metrics, SVG gauges, ranking bars, wrapped tables, inline confirmations, and Plotly risk tooltips; XML/Paragraph escaping in `core/report.py`. |
 | 3 | Cross-Site Request Forgery (CSRF/XSRF) | `FIXED` | `enableXsrfProtection = true` explicitly enabled in `.streamlit/config.toml`. |
 | 4 | Cross-Origin Resource Sharing (CORS) | `FIXED` | `enableCORS = true` explicitly enforced in `.streamlit/config.toml`. |
 | 5 | Broken Access Control / IDOR | `FIXED` | Server-side `owner = ?` ownership verification on read/update/delete; modifying another workspace's project ID raises `PermissionError`. |
@@ -25,7 +25,7 @@ ProcessCompass provides zero-friction visitor sessions without accounts or passw
 | 7 | Unsafe Database Migration | `FIXED` | `_migrate_projects_table()` idempotently upgrades legacy schemas while preserving child rows (`fp_configs`, `risks`, `business_cases`, `quality_scores`). |
 | 8 | Input Validation & Numeric Bounds | `FIXED` | `validate_project_payload()` rejects `NaN`/`Inf`, out-of-range metrics, invalid enum categories, oversized fields, and control characters (`\x00-\x1f`). |
 | 9 | Rate Limiting & Resource Exhaustion | `FIXED` | Thread-safe per-workspace token buckets (`30 writes/60s`, `10 exports/60s`) and quotas (`20 projects`, `200 risks`, 30-day TTL cleanup). |
-| 10 | CSV Formula Injection | `FIXED` | `sanitize_csv_cell()` neutralizes cells beginning with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'`; section headers avoid `-`/`=`. |
+| 10 | CSV Formula Injection | `FIXED` | `sanitize_csv_cell()` neutralizes cells beginning with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'` while preserving literal negative numbers and formatted negative currency values (`-50000`, `-₹50,000`); section headers avoid `-`/`=`. |
 | 11 | Path Traversal in File Exports | `FIXED` | `slugify_filename()` restricts download filenames strictly to `[a-z0-9_-]{1,64}`. |
 | 12 | Verbose Errors & Stack Trace Leaks | `FIXED` | `showErrorDetails = "none"` in `.streamlit/config.toml` paired with `_with_error_boundary()` in `app.py`. |
 | 13 | Secrets & Credentials in Repo | `VERIFIED SAFE` | Git history and codebase scanned; zero API keys, tokens, or credentials committed; `.env`, `*.db`, and `.streamlit/secrets.toml` gitignored. |
