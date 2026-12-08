@@ -1,7 +1,7 @@
 """Agile Frameworks Comparison, Sprint Planning & Cost of Change Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 2:
+    24CS51 Software Engineering & Project Management - Module 2:
     Agile Development: What is Agility? What is an Agile Process?
     Agility Principles, The Cost of Change, Extreme Programming (XP),
     Other Agile Process Models: Adaptive Software Development (ASD), Scrum,
@@ -174,7 +174,7 @@ def generate_cost_of_change_data() -> List[Dict[str, Any]]:
     """Generate comparative data for Traditional vs Agile Cost of Change curves.
 
     Syllabus Reference:
-        VTU 24CS51 Module 2: The Cost of Change Curve (Boehm vs Beck).
+        24CS51 Module 2: The Cost of Change Curve (Boehm vs Beck).
         Traditional curve rises exponentially through phases (Requirements -> Design -> Code -> Test -> Post-Release).
         Agile curve flattens cost of change through automated testing, continuous integration, and refactoring.
     """

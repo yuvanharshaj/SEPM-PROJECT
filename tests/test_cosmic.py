@@ -1,4 +1,4 @@
-"""Unit tests for COSMIC Full Function Points (FFP) Engine (VTU 24CS51 Module 4)."""
+"""Unit tests for COSMIC Full Function Points (FFP) Engine (24CS51 Module 4)."""
 
 import pytest
 import math

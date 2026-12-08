@@ -1,4 +1,4 @@
-"""Unit tests for McCall's Quality Scorecard Engine (VTU 24CS51 Module 5)."""
+"""Unit tests for McCall's Quality Scorecard Engine (24CS51 Module 5)."""
 
 import pytest
 import math

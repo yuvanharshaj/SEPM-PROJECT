@@ -1,4 +1,4 @@
-"""Unit tests for Function Point Analysis Engine (VTU 24CS51 Module 3)."""
+"""Unit tests for Function Point Analysis Engine (24CS51 Module 3)."""
 
 import pytest
 import math

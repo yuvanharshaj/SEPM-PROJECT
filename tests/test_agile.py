@@ -1,4 +1,4 @@
-"""Unit tests for Agile Lab Engine (VTU 24CS51 Module 2)."""
+"""Unit tests for Agile Lab Engine (24CS51 Module 2)."""
 
 import pytest
 import math

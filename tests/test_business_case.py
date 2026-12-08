@@ -1,4 +1,4 @@
-"""Unit tests for Business Case, NPV, ROI, Payback, Scenario Risk & RADR (VTU 24CS51 Module 3)."""
+"""Unit tests for Business Case, NPV, ROI, Payback, Scenario Risk & RADR (24CS51 Module 3)."""
 
 import pytest
 import math

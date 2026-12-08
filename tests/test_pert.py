@@ -1,4 +1,4 @@
-"""Unit tests for Bottom-Up & Three-Point (PERT) Estimation Engine (VTU 24CS51 Module 4)."""
+"""Unit tests for Bottom-Up & Three-Point (PERT) Estimation Engine (24CS51 Module 4)."""
 
 import pytest
 import math

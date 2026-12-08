@@ -1,7 +1,7 @@
 """Risk Management, Risk Exposure (RE) & Heat Map Analysis.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 4:
+    24CS51 Software Engineering & Project Management - Module 4:
     Risk Management, Reactive vs Proactive Risk Strategies, Software Risks,
     Risk Identification, Risk Projection (Risk Table), Risk Refinement,
     Risk Mitigation, Monitoring and Management (RMMM) Plan.
@@ -129,7 +129,7 @@ def analyze_risk_register(risks: List[Dict[str, Any]]) -> RiskRegisterSummary:
             impact = 0.0
         mitigation = str(r.get("mitigation", "Standard monitoring"))
 
-        # Risk Exposure = P * I (VTU 24CS51 Module 4)
+        # Risk Exposure = P * I (24CS51 Module 4)
         exposure = p * impact
         total_exposure += exposure
 

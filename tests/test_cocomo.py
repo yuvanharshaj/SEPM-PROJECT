@@ -1,4 +1,4 @@
-"""Unit tests for Basic COCOMO Estimation Engine (VTU 24CS51 Module 3)."""
+"""Unit tests for Basic COCOMO Estimation Engine (24CS51 Module 3)."""
 
 import pytest
 import math

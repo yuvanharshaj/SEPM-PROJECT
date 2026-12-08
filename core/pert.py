@@ -1,7 +1,7 @@
 """Bottom-Up & Three-Point (PERT) Estimation Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 4:
+    24CS51 Software Engineering & Project Management - Module 4:
     Project Estimation Techniques, Decomposition Techniques, Bottom-Up Estimating,
     Three-Point (PERT) Statistical Estimating (Beta Distribution).
 

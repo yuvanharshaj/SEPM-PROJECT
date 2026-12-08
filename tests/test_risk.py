@@ -1,4 +1,4 @@
-"""Unit tests for Risk Management & Risk Exposure Engine (VTU 24CS51 Module 4)."""
+"""Unit tests for Risk Management & Risk Exposure Engine (24CS51 Module 4)."""
 
 import pytest
 import math

@@ -1,7 +1,7 @@
 """McCall's Software Quality Model & Quality Scorecard Engine.
 
 Syllabus Reference:
-    VTU 24CS51 Software Engineering & Project Management - Module 5:
+    24CS51 Software Engineering & Project Management - Module 5:
     Software Quality Concepts, Quality Assurance, McCall's Software Quality Factors,
     Software Metrics for Quality, ISO 9126 / McCall Quality Matrix.
 
